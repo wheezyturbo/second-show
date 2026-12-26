@@ -39,6 +39,7 @@ class Library(private val context: Context, private val prefs: Prefs, private va
     private val flow = MutableStateFlow(Shelf())
     val shelf: StateFlow<Shelf> get() = flow
     private var job: Job? = null
+    private var soon: Job? = null
     private var watching = false
 
     /** Subtitles seen while reading picked folders, by the folder they are in. */
@@ -56,11 +57,17 @@ class Library(private val context: Context, private val prefs: Prefs, private va
         }
     }
 
-    fun refresh(after: Long = 0) {
+    /** While Android is still counting new files its news comes in bursts. One look after the burst is enough. */
+    private fun refreshSoon() {
+        soon?.cancel()
+        soon = scope.launch { delay(1200); refresh() }
+    }
+
+    fun refresh() {
         watch()
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
-            if (after > 0) delay(after)
+            val began = android.os.SystemClock.elapsedRealtime()
             val stored = if (access() == Access.None) emptyList() else runCatching { readStore() }.getOrDefault(emptyList())
             val subs = HashMap<String, List<Sidecar>>()
             val picked = prefs.pickedFolders.value.mapNotNull { runCatching { readPicked(Uri.parse(it), subs) }.getOrNull() }.flatten()
@@ -75,6 +82,7 @@ class Library(private val context: Context, private val prefs: Prefs, private va
                 .sortedWith(compareBy(NaturalOrder) { it.name })
             PaperOrder.ranks = folders.withIndex().associate { it.value.id to it.index }
             flow.value = Shelf(folders, false)
+            android.util.Log.i("SecondShow", "Library: ${folders.sumOf { it.films.size }} videos in ${android.os.SystemClock.elapsedRealtime() - began} ms")
         }
     }
 
@@ -82,7 +90,7 @@ class Library(private val context: Context, private val prefs: Prefs, private va
         if (watching) return
         watching = true
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) = refresh(1200)
+            override fun onChange(selfChange: Boolean) = refreshSoon()
         }
         runCatching { context.contentResolver.registerContentObserver(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, true, observer) }
     }

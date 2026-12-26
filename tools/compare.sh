@@ -32,7 +32,10 @@ echo "videos on the phone: $(adb shell content query --uri content://media/exter
 for p in $SS $MX; do
   adb shell am force-stop $p; sleep 2
   echo "$p, 1,500 videos: $(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n "$(adb shell cmd package resolve-activity --brief $p | tail -1)" | grep TotalTime)" >> "$O"
-  for t in 0 1 2; do adb exec-out screencap -p > "$P-many-${p##*.}-$t.png"; sleep 1; done
+  # How long until the folders themselves are on the screen, not just the first frame.
+  w=0; until adb shell uiautomator dump /sdcard/w.xml > /dev/null 2>&1 && adb shell cat /sdcard/w.xml | grep -q "Season 1" || [ $w -ge 12 ]; do w=$((w + 1)); done; echo "  folders seen at look $w" >> "$O"
+  adb exec-out screencap -p > "$P-many-${p##*.}.png"
   sleep 4; echo "  memory $(adb shell dumpsys meminfo $p | grep -m1 'TOTAL PSS')" >> "$O"; adb shell am force-stop $p
 done
 cat "$O"
+adb logcat -d | grep -a "SecondShow: Library" | tail -3 | tee -a "$O"

@@ -13,8 +13,10 @@ data class Film(
     val folderName: String = "",
     val addedAt: Long = 0,
     val hdr: Boolean = false,
-    val name: FilmName = FilmName.parse(fileName),
-)
+) {
+    /** Worked out when first shown. Doing it for a whole library would keep a big one waiting. */
+    val name: FilmName by lazy(LazyThreadSafetyMode.PUBLICATION) { FilmName.parse(fileName) }
+}
 
 data class Folder(val id: String, val name: String, val films: List<Film>, val picked: Boolean = false) {
     val size: Long get() = films.sumOf { it.size }

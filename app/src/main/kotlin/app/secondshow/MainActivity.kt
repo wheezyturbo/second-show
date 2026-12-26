@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
         val app = application as App
+        enableEdgeToEdge()
         setContent {
             val dark = app.prefs.dark()
             LaunchedEffect(dark) {
