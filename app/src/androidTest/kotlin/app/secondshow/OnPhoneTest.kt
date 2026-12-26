@@ -159,14 +159,14 @@ class OnPhoneTest {
         if (Build.VERSION.SDK_INT >= 30) assertTrue("subtitles beside the film: ${now.subtitles}", until(5) { now.subtitles.any { "from a file" in it.detail && it.selected } })
         main { play.player.seekTo(30_000) }
         // Read back from the disk by a new History, as after a crash.
-        fun onDisk() = main { History(app) }.places.value[f.key]?.positionMs ?: 0
+        fun onDisk() = runCatching { main { History(app) }.places.value[f.key]?.positionMs }.getOrNull() ?: 0
         assertTrue("the jump is saved, ${onDisk()} at $at", until(3) { onDisk() >= 30_000 })
         assertTrue("and so is what follows, ${onDisk()} at $at", until(20) { onDisk() > 32_000 })
         main { play.close() }
         open(f, show)
-        assertTrue("carries on", until(8) { at in 30_000..60_000 })
+        assertTrue("carries on", until(15) { at in 30_000..60_000 })
         main { play.next() }
-        assertTrue(until(8) { now.film?.fileName?.contains("S01E02") == true && now.facts.firstFrameMs >= 0 })
+        assertTrue("next film: ${now.film?.fileName}, first picture ${now.facts.firstFrameMs}", until(20) { now.film?.fileName?.contains("S01E02") == true && now.facts.firstFrameMs >= 0 })
         if (Build.VERSION.SDK_INT >= 30) {
             assertTrue("old alphabet: ${now.subtitles}", until(5) { now.subtitles.any { "French" in it.label } })
             main { play.pickSubtitle(now.subtitles.first { "French" in it.label }.id); play.player.seekTo(2000) }

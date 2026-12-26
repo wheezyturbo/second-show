@@ -648,9 +648,9 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
                 if (any) player.trackSelectionParameters = b.build()
             }
             flow.value = flow.value.copy(audio = listed(tracks, C.TRACK_TYPE_AUDIO), subtitles = listed(tracks, C.TRACK_TYPE_TEXT))
-            // A film whose picture nothing on the phone can show is worse than a slow one.
+            // Nothing here can show this picture. A decoder that only says the film is bigger than it promises still gets to try.
             val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
-            if (video.isNotEmpty() && video.none { it.isSupported } && !flow.value.soundOnly) stepDown(key, null)
+            if (video.isNotEmpty() && video.none { it.isSupported(true) } && !flow.value.soundOnly) stepDown(key, null)
         }
 
         override fun onPlayerError(error: PlaybackException) {
