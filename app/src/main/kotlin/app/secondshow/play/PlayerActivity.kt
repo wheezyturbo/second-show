@@ -86,7 +86,18 @@ class PlayerActivity : ComponentActivity() {
     private var visible = false
     lateinit var screen: FilmScreen
         private set
-    private var shot = false
+    /** Which opening this screen belongs to. It may only close that one. */
+    private var mine = 0
+
+    override fun finish() {
+        leave()
+        super.finish()
+    }
+
+    private fun leave() {
+        if (mine == play.opened) play.close()
+        mine = -1
+    }
 
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
@@ -148,6 +159,7 @@ class PlayerActivity : ComponentActivity() {
             else -> null
         }
         if (uri == null) {
+            mine = play.opened
             if (play.now.value.film == null) finish()
             return
         }
@@ -160,6 +172,7 @@ class PlayerActivity : ComponentActivity() {
             Film(if (size > 0) "$name|$size" else text, text, name, size = size.coerceAtLeast(0))
         }
         play.open(film)
+        mine = play.opened
         awake(true)
     }
 
@@ -221,6 +234,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        mine = play.opened
         play.soundOnly(false)
         awake(play.player.playWhenReady)
     }
@@ -237,7 +251,7 @@ class PlayerActivity : ComponentActivity() {
     override fun onDestroy() {
         play.player.removeListener(ear)
         play.player.clearVideoSurfaceView(screen.surface)
-        if (isFinishing) play.close()
+        if (isFinishing) leave()
         super.onDestroy()
     }
 

@@ -49,7 +49,8 @@ jobs:
       fail-fast: false
       matrix:
         api: ${{ fromJSON(needs.build.outputs.phones) }}
-    name: Virtual phone, API ${{ matrix.api }}
+        part: [tests, release]
+    name: Virtual phone, API ${{ matrix.api }}, ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -60,11 +61,11 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-      - run: bash tools/virtual-phone.sh ${{ matrix.api }}
+      - run: bash tools/virtual-phone.sh ${{ matrix.api }} ${{ matrix.part }}
         env: { GH_TOKEN: "${{ github.token }}" }
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "results-${{ matrix.api }}", path: out, retention-days: 3 }
+        with: { name: "results-${{ matrix.api }}-${{ matrix.part }}", path: out, retention-days: 3 }
 
   # Keeps the newest unsigned app and the test pictures on a branch of their own, replaced each time.
   save:

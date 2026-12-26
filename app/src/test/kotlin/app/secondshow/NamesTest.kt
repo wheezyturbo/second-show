@@ -55,6 +55,11 @@ class NamesTest {
         assertEquals(listOf("Part 1", "Part 2", "Part 10"), listOf("Part 10", "Part 2", "Part 1").sortedWith(NaturalOrder))
     }
 
+    @Test fun subtitlesFindTheirFilm() {
+        assertTrue(app.secondshow.library.Library.belongs("Show 1.en.srt", "show 1"))
+        assertTrue(!app.secondshow.library.Library.belongs("Show 10.srt", "show 1"))
+    }
+
     @Test fun writesTimes() {
         assertEquals("1:12:33", clock(4_353_000)); assertEquals("0:07", clock(7_400)); assertEquals("1 h 13 min", span(4_353_000)); assertEquals("45 s", span(45_000))
         assertEquals("4K", quality(3840, 1608)); assertEquals("1080p", quality(1920, 800)); assertEquals("1080p", quality(1080, 1920)); assertEquals("480p", quality(854, 480))

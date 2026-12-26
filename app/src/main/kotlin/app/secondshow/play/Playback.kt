@@ -120,7 +120,13 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     val notes = MutableStateFlow<Pair<Long, String>?>(null)
 
     private var queue: List<Film> = emptyList()
+    /** Films that FFmpeg reads instead of Android's own readers, and the ones both have been tried on. */
     private val byFfmpeg = HashSet<String>()
+    private val readersTried = HashSet<String>()
+
+    /** Goes up with every film opened, so a screen that is still closing can't stop the film that came after it. */
+    var opened = 0
+        private set
     private val tried = HashMap<String, Int>()
     private val sidecars = HashMap<String, List<Subtitles.Ready>>()
     private var openedAt = 0L
@@ -185,6 +191,8 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     fun open(film: Film, among: List<Film> = listOf(film), fromStart: Boolean = false) {
         val list = if (among.any { it.uri == film.uri }) among else listOf(film)
         remember()
+        opened++
+        settled = emptySet()
         queue = list
         openedAt = SystemClock.elapsedRealtime()
         tried.clear()
@@ -213,6 +221,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     }
 
     private var opening: Job? = null
+    private val oldMpeg = setOf("mpg", "mpeg", "vob", "dat")
 
     fun startOver() {
         player.seekTo(0)
@@ -225,6 +234,8 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     }
 
     private fun item(film: Film): MediaItem {
+        // Android's reader takes the oldest MPEG files for something else, and shows no picture.
+        if (film.key !in readersTried && film.fileName.substringAfterLast('.').lowercase() in oldMpeg) byFfmpeg += film.key
         val subs = sidecars[film.key].orEmpty().map {
             MediaItem.SubtitleConfiguration.Builder(it.uri).setMimeType(it.mime).setLanguage(it.language).setLabel(it.label).setId("side:" + it.uri).build()
         }
@@ -530,11 +541,17 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         if (ticker?.isActive == true) return
         ticker = scope.launch {
             var n = 0
+            var stuck = 0
             while (isActive) {
                 delay(100)
                 val loop = flow.value.loop
                 if (loop?.second != null && player.isPlaying && player.currentPosition >= loop.second!!) player.seekTo(loop.first)
                 if (++n % 40 == 0 && player.isPlaying) remember()
+                // A damaged file can keep a reader searching for ever. The other reader may do better.
+                val f = flow.value.film
+                if (f != null && player.playbackState == Player.STATE_BUFFERING && player.currentTracks.isEmpty && !f.uri.startsWith("http") && flow.value.trouble == null) {
+                    if (++stuck == 80) { stuck = 0; stepDown(f.key, PlaybackException("nothing found", null, PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED)) }
+                } else stuck = 0
             }
         }
     }
@@ -587,6 +604,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             if (film.key == flow.value.film?.key) return
             flow.value = Now(film = film, waiting = true, speed = player.playbackParameters.speed, soundOnly = flow.value.soundOnly)
             openedAt = SystemClock.elapsedRealtime()
+            settled = emptySet()
             if (tried.getOrDefault(film.key, 0) == 0 && decoders.videoMode != DecoderMode.AUTO) decoders.selectVideoDecoder(DecoderMode.AUTO)
             prefer()
             settle(film)
@@ -650,17 +668,23 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         val showing = code in 4000..4999 || code == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
         when {
             code == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED && step < 6 -> { tried[key] = step + 1; player.prepare(); return }
-            reading && key !in byFfmpeg -> { byFfmpeg += key; reload(); return }
+            reading && readersTried.add(key) -> { if (!byFfmpeg.add(key)) byFfmpeg -= key; reload(); return }
             showing && decoders.videoMode != DecoderMode.FFMPEG -> {
                 tried[key] = step + 1
                 decoders.selectVideoDecoder(DecoderMode.FFMPEG)
                 if (player.playbackState == Player.STATE_IDLE) { player.seekTo(at); player.prepare() }
                 return
             }
-            showing && key !in byFfmpeg -> { byFfmpeg += key; reload(); return }
+            showing && key !in byFfmpeg -> { byFfmpeg += key; readersTried += key; reload(); return }
             code in 5000..5999 && step < 3 -> { tried[key] = step + 1; player.prepare(); return }
         }
-        flow.value = flow.value.copy(waiting = false, trouble = explain(code))
+        flow.value = flow.value.copy(waiting = false, trouble = explain(code, error))
+    }
+
+    private fun explain(code: Int, error: Throwable?): String = when {
+        generateSequence(error) { it.cause }.any { it.message?.startsWith("Unsupported FFmpeg extraction codec") == true } ->
+            "It was made with an old kind of video, like WMV, that Second Show can't play. VLC can."
+        else -> explain(code)
     }
 
     private fun explain(code: Int): String = when (code) {
@@ -675,7 +699,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     }
 
     fun retry() {
-        flow.value.film?.let { tried.remove(it.key); byFfmpeg.remove(it.key) }
+        flow.value.film?.let { tried.remove(it.key); byFfmpeg.remove(it.key); readersTried.remove(it.key) }
         flow.value = flow.value.copy(trouble = null, waiting = true)
         decoders.selectVideoDecoder(DecoderMode.AUTO)
         reload()

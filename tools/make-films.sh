@@ -61,6 +61,7 @@ $F $(pic 1280x720) $snd $x265 -tag:v hvc1 -x265-params "colorprim=bt2020:transfe
 $F $(pic 1280x720) $snd $x265 -x265-params log-level=none -c:a dca -strict -2 "$W/hevc-10bit-dts.mkv"
 ) & (
 $F $(pic 1280x720) $snd -c:v libsvtav1 -preset 12 -pix_fmt yuv420p10le -c:a libopus "$W/av1-10bit-opus.mkv" 2>/dev/null
+$F $(pic 1280x720) $snd -c:v libsvtav1 -preset 12 -pix_fmt yuv420p10le -color_primaries bt2020 -color_trc smpte2084 -colorspace bt2020nc -svtav1-params "color-primaries=9:transfer-characteristics=16:matrix-coefficients=9" -c:a libopus "$W/av1-hdr10.mp4" 2>/dev/null
 $F $(pic 1280x720) $snd -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -c:a libopus "$W/vp9-opus.webm"
 ) & (
 $F $(pic 640x360 25) $snd -c:v mpeg4 -vtag XVID -q:v 4 -c:a libmp3lame "$W/xvid-mp3.avi"
@@ -68,9 +69,9 @@ $F $(pic 640x360 25) $snd -c:v wmv2 -q:v 4 -c:a wmav2 "$W/wmv2-wma.wmv"
 $F $(pic 720x576 25) $snd -c:v mpeg2video -q:v 4 -c:a ac3 "$W/mpeg2-ac3.mpg"
 $F $(pic 1280x720 25) $snd -c:v mpeg2video -q:v 4 -c:a ac3 "$W/mpeg2-ac3.ts"
 $F $(pic 640x360 25) $snd -ar 44100 -c:v flv -q:v 4 -c:a libmp3lame "$W/sorenson.flv"
-$F $(pic 640x360 25) $snd -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a truehd -strict -2 "$W/h264-truehd.mkv"
+$F $(pic 640x360 25) $snd -c:v libx264 -preset veryfast -g 50 -pix_fmt yuv420p -c:a truehd -strict -2 "$W/h264-truehd.mkv"
 $F $(pic 640x360 25) -f lavfi -i "sine=440:r=48000:d=15" -f lavfi -i "sine=660:r=48000:d=15" -i a.srt -i a.ass -i ch.txt \
-  -map 0:v -map 1:a -map 2:a -map 3:s -map 4:s -map_metadata 5 -c:v libx264 -preset veryfast -pix_fmt yuv420p -c:a:0 aac -c:a:1 ac3 -c:s:0 srt -c:s:1 ass \
+  -map 0:v -map 1:a -map 2:a -map 3:s -map 4:s -map_metadata 5 -c:v libx264 -preset veryfast -g 50 -pix_fmt yuv420p -c:a:0 aac -c:a:1 ac3 -c:s:0 srt -c:s:1 ass \
   -metadata:s:a:0 language=mal -metadata:s:a:1 language=eng -metadata:s:a:1 title="Director's commentary" -metadata:s:s:0 language=eng -metadata:s:s:1 language=eng -metadata:s:s:1 title=Signs \
   -disposition:s:0 0 -disposition:s:1 default "$W/two-audio-subs-chapters.mkv"
 # Long enough to be worth remembering, with subtitles lying beside them.

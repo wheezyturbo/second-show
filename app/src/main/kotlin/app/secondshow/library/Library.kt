@@ -176,7 +176,7 @@ class Library(private val context: Context, private val prefs: Prefs, private va
                 }
             }
         }
-        return found.filter { it.name.lowercase().startsWith(base) }.distinctBy { it.name }.sortedWith(compareBy(NaturalOrder) { it.name })
+        return found.filter { belongs(it.name, base) }.distinctBy { it.name }.sortedWith(compareBy(NaturalOrder) { it.name })
     }
 
     fun addPicked(tree: Uri) {
@@ -195,6 +195,12 @@ class Library(private val context: Context, private val prefs: Prefs, private va
     }
 
     companion object {
+        /** "Show 1.en.srt" belongs to "Show 1", and "Show 10.srt" doesn't. */
+        fun belongs(subtitle: String, base: String): Boolean {
+            val name = subtitle.lowercase()
+            return name.startsWith(base) && name.getOrNull(base.length)?.isLetterOrDigit() != true
+        }
+
         private val endings = setOf(
             "mkv", "mp4", "m4v", "webm", "avi", "mov", "ts", "m2ts", "mts", "flv", "wmv", "asf", "mpg", "mpeg", "vob", "3gp", "3g2", "ogv", "ogm", "divx", "f4v", "rmvb", "rm", "mxf",
         )
