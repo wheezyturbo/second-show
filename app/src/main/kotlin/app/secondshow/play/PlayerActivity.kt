@@ -546,7 +546,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
 @Composable
 private fun Trouble(text: String, onRetry: () -> Unit, onNext: (() -> Unit)?, onLeave: () -> Unit) {
     val print = LocalPrint.current
-    Column(Modifier.fillMaxSize().background(Color(0xE60E1512)).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF0E1512)).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.weight(1f))
         Words("This one won't play", print.marquee, align = TextAlign.Center)
         Spacer(Modifier.height(10.dp))

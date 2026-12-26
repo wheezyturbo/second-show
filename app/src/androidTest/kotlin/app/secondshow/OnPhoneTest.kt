@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import app.secondshow.data.History
@@ -72,6 +73,15 @@ class OnPhoneTest {
     }
 
     private fun swipe(x1: Float, y1: Float, x2: Float, y2: Float) = touch(List(13) { Triple(it * 25L, x1 + (x2 - x1) * it / 12, y1 + (y2 - y1) * it / 12) })
+
+    /** The list can redraw between finding something and pressing it. */
+    private fun press(what: BySelector) {
+        repeat(5) {
+            if (runCatching { phone.wait(Until.findObject(what), 3000).click() }.isSuccess) return
+            SystemClock.sleep(400)
+        }
+        error("couldn't press $what")
+    }
 
     private fun showing(film: Film) = until(20) { now.film?.key == film.key && (now.facts.firstFrameMs >= 0 || now.trouble != null) }
 
@@ -186,7 +196,7 @@ class OnPhoneTest {
         SystemClock.sleep(600)
         assertTrue("swipe seeks: $before to $at", at - before in 10_000..60_000)
         // Hold for double speed. The swipe that doesn't move is a hold of about a second and a half.
-        val finger = Thread { touch(List(25) { Triple(it * 100L, w * 0.5f, h * 0.5f) }) }.apply { start() }
+        val finger = Thread { touch(List(25) { Triple(it * 100L, w * 0.3f, h * 0.62f) }) }.apply { start() }
         val fast = until(3) { now.speed == 2f }
         if (fast) shot("fast")
         finger.join()
@@ -252,17 +262,17 @@ class OnPhoneTest {
         assertNotNull(phone.wait(Until.findObject(By.textContains("Some Show")), 10_000))
         SystemClock.sleep(4000)
         shot("library")
-        phone.findObject(By.text("Formats"))?.click() ?: say("Formats folder not on screen")
+        press(By.text("Formats"))
         SystemClock.sleep(6000)
         shot("folder")
         phone.pressBack()
         SystemClock.sleep(500)
-        phone.findObject(By.desc("Settings"))?.click() ?: say("no Settings key")
+        press(By.desc("Settings"))
         SystemClock.sleep(900)
         shot("settings")
         phone.pressBack()
         SystemClock.sleep(500)
-        phone.findObject(By.desc("Search"))?.click() ?: say("no Search key")
+        press(By.desc("Search"))
         SystemClock.sleep(500)
         phone.executeShellCommand("input text hevc")
         SystemClock.sleep(1500)

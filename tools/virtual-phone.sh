@@ -9,12 +9,13 @@ bash tools/make-films.sh /tmp/films > /dev/null 2>&1 & MAKING=$!
 printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini" || { cat "$P-$PART-setup.txt"; exit 1; }
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > "$P-$PART-emulator.log" 2>&1 &
 timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { echo "Phone $API never started"; tail -20 "$P-$PART-emulator.log"; exit 1; }
+for p in com.google.android.gms com.google.android.gm com.google.android.youtube com.google.android.googlequicksearchbox com.google.android.apps.photos com.android.vending com.android.chrome; do adb shell pm disable-user --user 0 $p > /dev/null 2>&1; done
 sleep 8; adb shell settings put global window_animation_scale 0; adb shell settings put system accelerometer_rotation 1; adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global heads_up_notifications_enabled 0; adb logcat -G 16M
 wait $MAKING; adb push -q /tmp/films/. /sdcard/Movies/ > /dev/null
 if [ "$API" -ge 29 ]; then adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 else adb shell 'find /sdcard/Movies -type f | while read f; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" > /dev/null; done'; fi
-sleep 5; adb shell content query --uri content://media/external/file --projection _display_name:media_type:mime_type:bucket_id --where "_display_name like '%.srt'" > "$P-$PART-subs.txt" 2>&1
+sleep 5
 D=$(find apks/debug -name '*x86_64*.apk'); T=$(find apks/androidTest -name '*.apk'); R=$(find apks/release -name '*x86_64*.apk')
 if [ "$PART" = tests ]; then
 adb install -r -g "$D" > /dev/null && adb install -r -g "$T" > /dev/null || exit 1
