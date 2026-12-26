@@ -1,13 +1,13 @@
 #!/bin/bash
 # Starts a virtual phone, puts films on it, runs the tests, then the finished release app. Pictures and logs end up in out/.
 set -u
-API=$1; mkdir -p out; export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+API=$1; mkdir -p out; export ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT} ANDROID_AVD_HOME=$HOME/.android/avd; mkdir -p "$ANDROID_AVD_HOME"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 IMAGE="system-images;android-$API;google_apis;x86_64"; P=out/$API; ID=io.github.wheezyturbo.secondshow
 bash tools/make-films.sh /tmp/films > /dev/null 2>&1 & MAKING=$!
-yes 2>/dev/null | sdkmanager "$IMAGE" emulator platform-tools > /dev/null 2>&1
-echo no | avdmanager -s create avd -n phone -k "$IMAGE" --force > /dev/null
-printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\nhw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\nhw.gpu.mode=swiftshader_indirect\n' >> ~/.android/avd/phone.avd/config.ini
-emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -accel on -cores 4 > "$P-emulator.log" 2>&1 &
+{ yes | sdkmanager --licenses > /dev/null; sdkmanager --install emulator platform-tools "$IMAGE" | grep -v '%'; echo no | avdmanager create avd -n phone -k "$IMAGE" -d pixel_6 --force; } > "$P-setup.txt" 2>&1
+printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini" || { cat "$P-setup.txt"; exit 1; }
+emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > "$P-emulator.log" 2>&1 &
 timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { echo "Phone $API never started"; tail -20 "$P-emulator.log"; exit 1; }
 sleep 8; adb shell settings put global window_animation_scale 0; adb shell settings put system accelerometer_rotation 1; adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global heads_up_notifications_enabled 0; adb logcat -G 16M
