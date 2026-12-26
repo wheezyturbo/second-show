@@ -32,6 +32,6 @@ for f in hevc-hdr10 xvid h264-10bit; do
   adb exec-out screencap -p > "$P-release-$f.png"; adb shell dumpsys SurfaceFlinger > "$P-layers-$f.txt"
 done
 adb logcat -d | grep -aE 'FATAL|AndroidRuntime|SecondShow' | head -100 > "$P-release-crashes.txt"
-[ -x tools/compare.sh ] || [ -f tools/compare.sh ] && bash tools/compare.sh "$API" "$(id hevc-hdr10)" "$(id S01E01)" || true
+bash tools/compare.sh "$API" "$(id hevc-hdr10)" "$(id S01E01)" || true
 grep -E 'OK \(|FAILURES' "$P-tests.txt" || true
 ! grep -q 'FAILURES\|crashed' "$P-tests.txt" && grep -q 'OK (' "$P-tests.txt"

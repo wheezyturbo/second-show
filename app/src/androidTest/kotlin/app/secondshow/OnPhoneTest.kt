@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import app.secondshow.data.History
+import app.secondshow.data.Leaving
 import app.secondshow.model.Film
 import app.secondshow.play.Now
 import app.secondshow.play.PlayerActivity
@@ -125,7 +127,7 @@ class OnPhoneTest {
         main { play.player.seekTo(30_000) }
         SystemClock.sleep(5000)
         // Read back from the disk by a new History, as after a crash.
-        val saved = main { app.secondshow.data.History(app) }
+        val saved = main { History(app) }
         assertTrue("saved", until(5) { (saved.places.value[f.key]?.positionMs ?: 0) > 30_000 })
         main { play.close() }
         open(f, show)
@@ -198,7 +200,7 @@ class OnPhoneTest {
         assertTrue("goes on in the small window", at > before)
         main { play.close() }
         SystemClock.sleep(500)
-        main { app.prefs.leaving.value = app.secondshow.data.Leaving.KeepSound }
+        main { app.prefs.leaving.value = Leaving.KeepSound }
         open(f, fromStart = true)
         showing(f)
         SystemClock.sleep(1000)
@@ -215,7 +217,7 @@ class OnPhoneTest {
         assertTrue("picture comes back", until(5) { !now.soundOnly })
         SystemClock.sleep(1500)
         shot("picture-back")
-        main { app.prefs.leaving.value = app.secondshow.data.Leaving.SmallWindow }
+        main { app.prefs.leaving.value = Leaving.SmallWindow }
     }
 
     @Test fun g_library() {
