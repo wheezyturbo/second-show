@@ -40,6 +40,7 @@ import app.secondshow.library.Subtitles
 import app.secondshow.model.Chapter
 import app.secondshow.model.Film
 import app.secondshow.model.Track
+import app.secondshow.model.clock
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
@@ -205,7 +206,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             player.play()
             readChapters(film)
             connect()
-            if (start > 0) note("Carrying on from ${app.secondshow.model.clock(start)}")
+            if (start > 0) note("Carrying on from ${clock(start)}")
             tick()
             readyNext()
         }
@@ -594,7 +595,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             val from = placeFor(film)
             if (from > 0) {
                 player.seekTo(from)
-                note("Carrying on from ${app.secondshow.model.clock(from)}")
+                note("Carrying on from ${clock(from)}")
             }
         }
 

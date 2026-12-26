@@ -1,0 +1,244 @@
+package app.secondshow
+
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import app.secondshow.model.Film
+import app.secondshow.play.Now
+import app.secondshow.play.PlayerActivity
+import app.secondshow.play.Way
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.FixMethodOrder
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
+/** Runs on a virtual phone holding the films that tools/make-films.sh makes. */
+@RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+class OnPhoneTest {
+    private val inst = InstrumentationRegistry.getInstrumentation()
+    private val app = inst.targetContext.applicationContext as App
+    private val phone = UiDevice.getInstance(inst)
+    private val play get() = app.playback
+    private val now: Now get() = play.now.value
+
+    private fun <T> main(block: suspend () -> T): T = runBlocking { withContext(Dispatchers.Main) { block() } }
+    private val at: Long get() = main { play.player.currentPosition }
+
+    private fun until(seconds: Int, test: () -> Boolean): Boolean {
+        val end = SystemClock.elapsedRealtime() + seconds * 1000
+        while (SystemClock.elapsedRealtime() < end) { if (test()) return true; SystemClock.sleep(50) }
+        return test()
+    }
+
+    private fun say(line: String) = File(app.getExternalFilesDir(null), "results.txt").appendText("$line\n")
+    private fun shot(name: String) { phone.takeScreenshot(File(app.getExternalFilesDir(null), "$name.png")) }
+
+    private fun film(name: String): Film = app.library.shelf.value.films.firstOrNull { name in it.fileName } ?: error("$name isn't in the library: ${app.library.shelf.value.films.map { it.fileName }}")
+
+    private fun open(film: Film, among: List<Film> = listOf(film), fromStart: Boolean = false) {
+        main { play.open(film, among, fromStart) }
+        app.startActivity(Intent(app, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private fun showing(film: Film) = until(20) { now.film?.key == film.key && (now.facts.firstFrameMs >= 0 || now.trouble != null) }
+
+    @Before fun library() {
+        if (app.library.shelf.value.loading) {
+            main { app.library.refresh() }
+            assertTrue("library never loaded", until(20) { !app.library.shelf.value.loading })
+        }
+    }
+
+    @Test fun a_everyFormatPlays() {
+        val bad = ArrayList<String>()
+        for (f in app.library.shelf.value.films.filter { it.folderName == "Formats" }.sortedBy { it.fileName }) {
+            open(f, fromStart = true)
+            showing(f)
+            val moved = until(6) { at > 1500 }
+            val x = now.facts
+            say("%-32s %-13s %5d ms  %s %dx%d %s  %s  sound: %s by %s%s%s".format(f.fileName, x.way, x.firstFrameMs, x.codec, x.width, x.height, x.hdr ?: "SDR", x.decoder, x.audio, x.audioDecoder, if (x.ffmpegReader) "  read by FFmpeg" else "", now.trouble?.let { "  TROUBLE $it" } ?: ""))
+            if (x.firstFrameMs < 0 || !moved || now.trouble != null || x.audioDecoder.isEmpty()) bad += f.fileName
+            // Jumping has to land where it was asked to.
+            if (now.trouble == null) {
+                main { play.player.seekTo(9_000) }
+                val landed = until(8) { main { play.player.playbackState == 3 } && at in 8_900..12_500 }
+                if (!landed) { say("    jump to 9 s ended at $at"); bad += f.fileName + " jump" }
+            }
+        }
+        assertEquals("didn't play", emptyList<String>(), bad)
+    }
+
+    @Test fun b_brokenFilesDontBreakIt() {
+        for (f in app.library.shelf.value.films.filter { it.folderName == "Broken" }.sortedBy { it.fileName }) {
+            open(f, fromStart = true)
+            val settled = showing(f)
+            SystemClock.sleep(2500)
+            say("%-24s first picture %d ms, at %d ms, reader %s, trouble: %s".format(f.fileName, now.facts.firstFrameMs, at, if (now.facts.ffmpegReader) "FFmpeg" else "Android", now.trouble))
+            assertTrue(f.fileName + " left the screen hanging", settled)
+            if (f.fileName == "no-index.mp4") shot("broken")
+        }
+    }
+
+    @Test fun c_soundAndSubtitleTracks() {
+        val f = film("two-audio-subs")
+        open(f, fromStart = true)
+        showing(f)
+        assertTrue(until(5) { now.audio.size == 2 && now.subtitles.size == 2 })
+        say("audio " + now.audio); say("subtitles " + now.subtitles); say("chapters " + now.chapters)
+        assertTrue("chapters", until(5) { now.chapters.map { it.title } == listOf("Opening", "The letter", "Home") })
+        main { play.pickSubtitle(now.subtitles.first { "Signs" in it.detail }.id); play.pickAudio(now.audio.last().id) }
+        assertTrue(until(4) { now.audio.last().selected })
+        main { play.player.seekTo(3000) }
+        SystemClock.sleep(1500)
+        shot("styled-subtitles")
+        main { play.pickSubtitle(now.subtitles.first { "Signs" !in it.detail }.id) }
+        assertTrue("plain words", until(5) { main { play.player.currentCues.cues.any { it.text?.contains("plain words") == true } } })
+        shot("plain-subtitles")
+        // Picked again tomorrow, the film should still have the same tracks.
+        main { play.close() }
+        open(f, fromStart = true)
+        assertTrue("remembers tracks", until(8) { now.audio.lastOrNull()?.selected == true && now.subtitles.firstOrNull { "Signs" !in it.detail }?.selected == true })
+    }
+
+    @Test fun d_carriesOnAfterBeingKilled() {
+        val f = film("S01E01")
+        val show = app.library.shelf.value.films.filter { "Some.Show" in it.fileName }.sortedBy { it.fileName }
+        open(f, show, fromStart = true)
+        showing(f)
+        if (Build.VERSION.SDK_INT >= 30) assertTrue("subtitles beside the film: ${now.subtitles}", until(5) { now.subtitles.any { "from a file" in it.detail && it.selected } })
+        main { play.player.seekTo(30_000) }
+        SystemClock.sleep(5000)
+        // Read back from the disk by a new History, as after a crash.
+        val saved = main { app.secondshow.data.History(app) }
+        assertTrue("saved", until(5) { (saved.places.value[f.key]?.positionMs ?: 0) > 30_000 })
+        main { play.close() }
+        open(f, show)
+        assertTrue("carries on", until(8) { at in 30_000..60_000 })
+        main { play.next() }
+        assertTrue(until(8) { now.film?.fileName?.contains("S01E02") == true && now.facts.firstFrameMs >= 0 })
+        if (Build.VERSION.SDK_INT >= 30) {
+            assertTrue("old alphabet: ${now.subtitles}", until(5) { now.subtitles.any { "French" in it.label } })
+            main { play.pickSubtitle(now.subtitles.first { "French" in it.label }.id); play.player.seekTo(2000) }
+            assertTrue(until(5) { main { play.player.currentCues.cues.any { it.text?.contains("Où étés-vous") == true } } })
+            main { play.pickSubtitle(null); app.prefs.subsOff.value = false }
+        }
+    }
+
+    @Test fun e_gestures() {
+        val f = film("S01E03")
+        open(f, fromStart = true)
+        showing(f)
+        until(5) { phone.displayWidth > phone.displayHeight }
+        SystemClock.sleep(4500)
+        val w = phone.displayWidth
+        val h = phone.displayHeight
+        shot("playing")
+        var before = at
+        phone.click(w * 9 / 10, h / 2); SystemClock.sleep(60); phone.click(w * 9 / 10, h / 2)
+        SystemClock.sleep(350)
+        shot("skip")
+        assertTrue("double tap jumps ahead: $before to $at", at - before > 9_000)
+        SystemClock.sleep(1200)
+        before = at
+        phone.swipe(w / 4, h / 2, w / 2, h / 2, 30)
+        SystemClock.sleep(600)
+        assertTrue("swipe seeks: $before to $at", at - before in 10_000..60_000)
+        // Hold for double speed. The swipe that doesn't move is a hold of about a second and a half.
+        phone.executeShellCommand("input swipe ${w / 2} ${h / 2} ${w / 2 + 1} ${h / 2} 1500 &")
+        val fast = until(3) { now.speed == 2f }
+        if (fast) shot("fast")
+        SystemClock.sleep(1800)
+        say("hold: $fast, then ${now.speed}")
+        assertEquals("speed comes back", 1f, now.speed)
+        val loud = main { play.loudness.now() }
+        phone.swipe(w * 4 / 5, h * 3 / 4, w * 4 / 5, h / 3, 25)
+        SystemClock.sleep(200)
+        shot("loudness")
+        assertTrue("swipe up is louder: $loud to ${main { play.loudness.now() }}", main { play.loudness.now() } > loud || loud >= 1f)
+        SystemClock.sleep(1000)
+        if (phone.findObject(By.desc("Subtitles")) == null) phone.click(w / 2, h / 2)
+        assertNotNull("controls come up", phone.wait(Until.findObject(By.desc("Subtitles")), 3000))
+        shot("controls")
+        for (panel in listOf("Subtitles", "Sound", "Speed", "More")) {
+            val key = phone.wait(Until.findObject(By.descStartsWith(panel)), 2000) ?: phone.run { click(w / 2, h / 2); wait(Until.findObject(By.descStartsWith(panel)), 2000) }
+            if (key == null) { say("no key for $panel"); continue }
+            key.click()
+            SystemClock.sleep(900)
+            shot("panel-" + panel.lowercase())
+            phone.pressBack()
+            SystemClock.sleep(500)
+        }
+    }
+
+    @Test fun f_smallWindowAndSoundOnly() {
+        val f = film("S01E03")
+        open(f, fromStart = true)
+        showing(f)
+        phone.pressHome()
+        SystemClock.sleep(2500)
+        shot("small-window")
+        val before = at
+        SystemClock.sleep(1500)
+        assertTrue("goes on in the small window", at > before)
+        main { play.close() }
+        SystemClock.sleep(500)
+        main { app.prefs.leaving.value = app.secondshow.data.Leaving.KeepSound }
+        open(f, fromStart = true)
+        showing(f)
+        SystemClock.sleep(1000)
+        phone.pressHome()
+        assertTrue("sound only", until(5) { now.soundOnly })
+        val then = at
+        SystemClock.sleep(2500)
+        assertTrue("sound goes on", at > then + 1000)
+        phone.openNotification()
+        SystemClock.sleep(1500)
+        shot("notification")
+        phone.pressBack()
+        app.startActivity(Intent(app, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        assertTrue("picture comes back", until(5) { !now.soundOnly })
+        SystemClock.sleep(1500)
+        shot("picture-back")
+        main { app.prefs.leaving.value = app.secondshow.data.Leaving.SmallWindow }
+    }
+
+    @Test fun g_library() {
+        main { play.close() }
+        phone.pressHome()
+        app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        assertNotNull(phone.wait(Until.findObject(By.textContains("Some Show")), 10_000))
+        SystemClock.sleep(4000)
+        shot("library")
+        phone.findObject(By.text("Formats"))?.click() ?: say("Formats folder not on screen")
+        SystemClock.sleep(6000)
+        shot("folder")
+        phone.pressBack()
+        SystemClock.sleep(500)
+        phone.findObject(By.desc("Settings"))?.click() ?: say("no Settings key")
+        SystemClock.sleep(900)
+        shot("settings")
+        phone.pressBack()
+        SystemClock.sleep(500)
+        phone.findObject(By.desc("Search"))?.click() ?: say("no Search key")
+        SystemClock.sleep(500)
+        phone.executeShellCommand("input text hevc")
+        SystemClock.sleep(1500)
+        shot("search")
+    }
+}
