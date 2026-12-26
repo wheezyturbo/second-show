@@ -1,0 +1,23 @@
+Second Show
+Copyright 2026. Licensed under the GNU General Public License, version 3 or later.
+
+
+NextLib, by Anil Kumar Beesetti. GNU General Public License 3.0. Connects FFmpeg and libass to Media3.
+https://github.com/anilbeesetti/nextlib
+
+
+FFmpeg. GNU Lesser General Public License 2.1 or later, built with version 3 parts. Reads and decodes what the phone can't.
+https://ffmpeg.org
+
+
+AndroidX Media3 and Jetpack Compose, by the Android Open Source Project. Apache License 2.0.
+https://github.com/androidx/media
+
+
+libass (ISC), dav1d (BSD 2-Clause), FreeType (FreeType License), HarfBuzz (MIT), FriBidi (LGPL 2.1), Fontconfig (MIT), Expat (MIT), libunibreak (zlib), mbedTLS (Apache 2.0). They come inside NextLib and draw styled subtitles.
+
+
+League Gothic, by The League of Moveable Type, and Hanken Grotesk, by the Hanken Grotesk Project Authors. SIL Open Font License 1.1.
+
+
+Kotlin, by JetBrains, and Guava, by Google. Apache License 2.0.

@@ -1,0 +1,87 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      phones: ${{ steps.phones.outputs.list }}
+    steps:
+      - uses: actions/checkout@v5
+      # Virtual phones cost build minutes, so a commit asks for them: [phone] for one, [phones] for all.
+      - id: phones
+        env: { SAID: "${{ github.event.head_commit.message }}" }
+        run: |
+          case "$SAID" in *'[phones]'*) l='[28,31,34,36]';; *'[phone]'*) l='[34]';; *) l='[]';; esac
+          echo "list=$l" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, app and test app
+        run: |
+          set -o pipefail; mkdir -p out
+          ./gradlew --no-daemon testDebugUnitTest assembleDebug assembleRelease assembleDebugAndroidTest 2>&1 | tee out/build.txt | grep -vE '^(Download|> Task|$)'
+      - uses: actions/upload-artifact@v4
+        with: { name: apks, path: app/build/outputs/apk, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: results-build, path: out, retention-days: 3 }
+
+  phone:
+    needs: build
+    if: needs.build.outputs.phones != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(needs.build.outputs.phones) }}
+    name: Virtual phone, API ${{ matrix.api }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+      - name: Let the virtual phone use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: bash tools/virtual-phone.sh ${{ matrix.api }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "results-${{ matrix.api }}", path: out, retention-days: 3 }
+
+  # Keeps the newest unsigned app and the test pictures on a branch of their own, replaced each time.
+  save:
+    needs: [build, phone]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apks, path: apks }
+        continue-on-error: true
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'results-*', path: out, merge-multiple: true }
+        continue-on-error: true
+      - run: |
+          mkdir -p out && cp apks/release/*arm64*.apk out/second-show-arm64-unsigned.apk || true
+          cd out && git init -q -b build-output && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build ${{ github.run_number }} of ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output
