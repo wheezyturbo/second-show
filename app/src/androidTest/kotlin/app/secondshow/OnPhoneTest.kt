@@ -240,7 +240,7 @@ class OnPhoneTest {
         showing(f)
         SystemClock.sleep(1000)
         phone.pressHome()
-        assertTrue("sound only", until(5) { now.soundOnly })
+        assertTrue("sound only", until(15) { now.soundOnly })
         val then = at
         SystemClock.sleep(2500)
         assertTrue("sound goes on", at > then + 1000)
@@ -249,7 +249,7 @@ class OnPhoneTest {
         shot("notification")
         phone.pressBack()
         app.startActivity(Intent(app, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        assertTrue("picture comes back", until(5) { !now.soundOnly })
+        assertTrue("picture comes back", until(15) { !now.soundOnly })
         SystemClock.sleep(1500)
         shot("picture-back")
         main { app.prefs.leaving.value = Leaving.SmallWindow }

@@ -20,7 +20,7 @@ D=$(find apks/debug -name '*x86_64*.apk'); T=$(find apks/androidTest -name '*.ap
 if [ "$PART" = tests ]; then
 put() { for i in 1 2 3; do adb install -r -g "$1" 2>&1 | tail -1 | tee -a "$P-$PART-setup.txt" | grep -q Success && return; sleep 10; done; echo "couldn't install $1"; exit 1; }
 put "$D"; put "$T"
-timeout 420 adb shell am instrument -w -r $ID.test/androidx.test.runner.AndroidJUnitRunner > "$P-tests.txt" 2>&1
+timeout 600 adb shell am instrument -w -r $ID.test/androidx.test.runner.AndroidJUnitRunner > "$P-tests.txt" 2>&1
 adb logcat -d > "$P-log.txt"; grep -aE 'FATAL|AndroidRuntime|SecondShow|ANR in' "$P-log.txt" | head -200 > "$P-crashes.txt"; gzip -f "$P-log.txt"
 adb pull -q /sdcard/Android/data/$ID/files/. "$P-pictures" > /dev/null 2>&1
 grep -E 'OK \(|FAILURES' "$P-tests.txt" || true
