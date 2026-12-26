@@ -9,7 +9,7 @@ bash tools/make-films.sh /tmp/films > /dev/null 2>&1 & MAKING=$!
 printf 'hw.ramSize=4096\nhw.keyboard=yes\ndisk.dataPartition.size=6G\nhw.gpu.enabled=yes\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini" || { cat "$P-$PART-setup.txt"; exit 1; }
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > "$P-$PART-emulator.log" 2>&1 &
 timeout 240 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' || { echo "Phone $API never started"; tail -20 "$P-$PART-emulator.log"; exit 1; }
-for p in com.google.android.gms com.google.android.gm com.google.android.youtube com.google.android.googlequicksearchbox com.google.android.apps.photos com.android.vending com.android.chrome; do adb shell pm disable-user --user 0 $p > /dev/null 2>&1; done
+for p in com.google.android.gms com.google.android.gm com.google.android.youtube com.google.android.googlequicksearchbox com.google.android.apps.photos com.android.vending com.android.chrome com.google.android.syncadapters.contacts com.google.android.apps.messaging com.google.android.apps.wellbeing; do adb shell pm disable-user --user 0 $p > /dev/null 2>&1; done
 sleep 8; adb shell settings put global window_animation_scale 0; adb shell settings put system accelerometer_rotation 1; adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global heads_up_notifications_enabled 0; adb logcat -G 16M
 wait $MAKING; adb push -q /tmp/films/. /sdcard/Movies/ > /dev/null

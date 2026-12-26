@@ -22,6 +22,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.ScrubbingModeParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
@@ -595,6 +596,8 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                 queue.firstOrNull { it.key == old.mediaItem?.mediaId }?.let { keep(it, old.positionMs, flow.value.durationMs.coerceAtLeast(old.positionMs)) }
+            } else if (reason == Player.DISCONTINUITY_REASON_SEEK && !reloading && !player.isScrubbingModeEnabled && old.mediaItemIndex == new.mediaItemIndex) {
+                current()?.let { keep(it, new.positionMs, length()) }
             }
         }
 
@@ -669,6 +672,12 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         when {
             code == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED && step < 6 -> { tried[key] = step + 1; player.prepare(); return }
             reading && readersTried.add(key) -> { if (!byFfmpeg.add(key)) byFfmpeg -= key; reload(); return }
+            // The sound's decoder can fail on its own. The picture then stays with the video chip.
+            showing && (error as? ExoPlaybackException)?.rendererFormat?.sampleMimeType?.let(MimeTypes::isAudio) == true && decoders.audioMode != DecoderMode.FFMPEG -> {
+                decoders.selectAudioDecoder(DecoderMode.FFMPEG)
+                if (player.playbackState == Player.STATE_IDLE) { player.seekTo(at); player.prepare() }
+                return
+            }
             showing && decoders.videoMode != DecoderMode.FFMPEG -> {
                 tried[key] = step + 1
                 decoders.selectVideoDecoder(DecoderMode.FFMPEG)

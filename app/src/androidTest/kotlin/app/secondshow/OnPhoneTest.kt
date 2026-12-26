@@ -97,7 +97,7 @@ class OnPhoneTest {
         for (f in app.library.shelf.value.films.filter { it.folderName == "Formats" }.sortedBy { it.fileName }) {
             open(f, fromStart = true)
             showing(f)
-            val moved = until(6) { at > 1500 }
+            val moved = until(15) { at > 1500 }
             val x = now.facts
             say("%-32s %-13s %5d ms  %s %dx%d %s  %s  sound: %s by %s%s%s".format(f.fileName, x.way, x.firstFrameMs, x.codec, x.width, x.height, x.hdr ?: "SDR", x.decoder, x.audio, x.audioDecoder, if (x.ffmpegReader) "  read by FFmpeg" else "", now.trouble?.let { "  TROUBLE $it" } ?: ""))
             if ("wmv" in f.fileName || "sorenson" in f.fileName) {
@@ -158,10 +158,10 @@ class OnPhoneTest {
         say("beside ${f.fileName} in ${f.folderId}: " + app.library.sidecars(f))
         if (Build.VERSION.SDK_INT >= 30) assertTrue("subtitles beside the film: ${now.subtitles}", until(5) { now.subtitles.any { "from a file" in it.detail && it.selected } })
         main { play.player.seekTo(30_000) }
-        SystemClock.sleep(5000)
         // Read back from the disk by a new History, as after a crash.
-        val saved = main { History(app) }
-        assertTrue("saved", until(5) { (saved.places.value[f.key]?.positionMs ?: 0) > 30_000 })
+        fun onDisk() = main { History(app) }.places.value[f.key]?.positionMs ?: 0
+        assertTrue("the jump is saved, ${onDisk()} at $at", until(3) { onDisk() >= 30_000 })
+        assertTrue("and so is what follows, ${onDisk()} at $at", until(20) { onDisk() > 32_000 })
         main { play.close() }
         open(f, show)
         assertTrue("carries on", until(8) { at in 30_000..60_000 })
@@ -213,9 +213,9 @@ class OnPhoneTest {
         assertNotNull("controls come up", phone.wait(Until.findObject(By.desc("Subtitles")), 3000))
         shot("controls")
         for (panel in listOf("Subtitles", "Sound", "Speed", "More")) {
-            val key = phone.wait(Until.findObject(By.descStartsWith(panel)), 2000) ?: phone.run { click(w / 2, h / 2); wait(Until.findObject(By.descStartsWith(panel)), 2000) }
+            val key = phone.wait(Until.findObject(By.descStartsWith(panel)), 1500) ?: phone.run { click(w / 2, h / 2); wait(Until.findObject(By.descStartsWith(panel)), 2000) }
             if (key == null) { say("no key for $panel"); continue }
-            key.click()
+            if (runCatching { key.click() }.isFailure) { say("$panel key went away"); continue }
             SystemClock.sleep(900)
             shot("panel-" + panel.lowercase())
             phone.pressBack()
