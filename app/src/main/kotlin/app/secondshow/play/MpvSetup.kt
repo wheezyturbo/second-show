@@ -46,6 +46,7 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
         set("force-window", "no")
         set("idle", "yes")
         set("keep-open", "yes")
+        set("keep-open-pause", "no")
         set("gpu-context", if (prefs.vulkan.value && Build.VERSION.SDK_INT >= 28) "androidvk" else "android")
         if (!prefs.vulkan.value) set("opengl-es", "yes")
         set("hwdec", chip())

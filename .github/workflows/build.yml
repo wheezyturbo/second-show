@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths-ignore: ['**.md', 'site/**', 'website/**', 'docs/**', '.github/workflows/pages.yml', '.github/workflows/site.yml', '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
+    inputs:
+      phones: { description: '[phone] for one virtual phone, [phones] for four', default: '' }
 
 concurrency:
   group: build-${{ github.ref }}
@@ -23,7 +25,7 @@ jobs:
       - uses: actions/checkout@v5
       # Virtual phones cost build minutes, so a commit asks for them: [phone] for one, [phones] for all.
       - id: phones
-        env: { SAID: "${{ github.event.head_commit.message }}" }
+        env: { SAID: "${{ github.event.head_commit.message || inputs.phones }}" }
         run: |
           case "$SAID" in *'[phones]'*) l='[28,31,34,36]';; *'[phone]'*) l='[34]';; *) l='[]';; esac
           echo "list=$l" >> "$GITHUB_OUTPUT"
@@ -44,7 +46,7 @@ jobs:
     needs: build
     if: needs.build.outputs.phones != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +62,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg samba rclone > /dev/null
       - run: bash tools/virtual-phone.sh ${{ matrix.api }} ${{ matrix.part }}
         env: { GH_TOKEN: "${{ github.token }}" }
       - uses: actions/upload-artifact@v4
@@ -82,8 +84,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: 'results-*', path: out, merge-multiple: true }
         continue-on-error: true
-      - run: |
+      - env: { TO: "${{ github.ref_name == 'main' && 'build-output' || format('build-output-{0}', github.ref_name) }}" }
+        run: |
           mkdir -p out && cp apks/release/*arm64*.apk out/second-show-arm64-unsigned.apk || true
-          cd out && git init -q -b build-output && git add -A
+          cd out && git init -q -b "$TO" && git add -A
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build ${{ github.run_number }} of ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" build-output
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "$TO"

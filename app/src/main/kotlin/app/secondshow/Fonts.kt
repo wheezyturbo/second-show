@@ -33,5 +33,24 @@ fun Prefs.dark(): Boolean {
     }
 }
 
+/** The house in the colours its owner chose: real black, or the phone's own. */
 @Composable
-fun House(dark: Boolean, content: @Composable () -> Unit) = SecondShowTheme(if (dark) SecondShowHouse else MatineeHouse, HousePrint, content)
+fun House(dark: Boolean, content: @Composable () -> Unit) {
+    val prefs = (androidx.compose.ui.platform.LocalContext.current.applicationContext as App).prefs
+    val black by prefs.black.live.collectAsState()
+    val phone by prefs.phoneColours.live.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var house = if (dark) SecondShowHouse else MatineeHouse
+    if (phone && android.os.Build.VERSION.SDK_INT >= 31) {
+        fun c(id: Int) = androidx.compose.ui.graphics.Color(context.getColor(id))
+        house = if (dark) house.copy(
+            hall = c(android.R.color.system_neutral1_900), seat = c(android.R.color.system_neutral1_800), rail = c(android.R.color.system_neutral2_700), ink = c(android.R.color.system_neutral1_50),
+            dim = c(android.R.color.system_neutral2_200), lamp = c(android.R.color.system_accent1_200), onLamp = c(android.R.color.system_accent1_900),
+        ) else house.copy(
+            hall = c(android.R.color.system_neutral1_50), seat = c(android.R.color.system_neutral1_10), rail = c(android.R.color.system_neutral2_200), ink = c(android.R.color.system_neutral1_900),
+            dim = c(android.R.color.system_neutral2_700), lamp = c(android.R.color.system_accent1_600), onLamp = c(android.R.color.system_neutral1_10),
+        )
+    }
+    if (dark && black) house = house.copy(hall = androidx.compose.ui.graphics.Color.Black)
+    SecondShowTheme(house, HousePrint, content)
+}

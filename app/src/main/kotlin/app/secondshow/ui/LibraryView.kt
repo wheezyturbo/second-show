@@ -69,7 +69,14 @@ data class LibraryState(
     val justAdded: List<Film> = emptyList(),
     val folders: List<Folder> = emptyList(),
     val places: Map<String, Place> = emptyMap(),
+    val spots: List<Shortcut> = emptyList(),
+    val playlists: List<Shortcut> = emptyList(),
+    val seen: Int = 0,
+    val tree: Boolean = false,
 )
+
+/** A row that leads somewhere else: a computer on the network, or a playlist. */
+data class Shortcut(val id: String, val title: String, val under: String)
 
 interface LibraryDoor {
     fun allow()
@@ -81,6 +88,14 @@ interface LibraryDoor {
     fun link()
     fun settings()
     fun addFolder()
+    fun arrange()
+    fun spot(id: String)
+    fun spotMenu(id: String)
+    fun addSpot()
+    fun playlist(id: String)
+    fun playlistMenu(id: String)
+    fun addPlaylist()
+    fun history()
 }
 
 @Composable
@@ -134,8 +149,14 @@ fun LibraryView(state: LibraryState, door: LibraryDoor, pad: PaddingValues, stil
             }
         }
         if (state.folders.isNotEmpty()) {
-            wide("folder-title") { Section("Folders", Modifier.semantics { heading() }) }
-            items(state.folders, key = { it.id }) { FolderRow(it, { door.folderMenu(it) }) { door.open(it) } }
+            wide("folder-title") {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Section("Folders", Modifier.weight(1f).semantics { heading() })
+                    IconKey(Icons.Sort, "Sort and show folders", Modifier.padding(end = 8.dp), tint = house.dim, size = 20.dp, onClick = door::arrange)
+                }
+            }
+            if (state.tree) items(state.folders, key = { it.id }) { BranchRow(it) { door.open(it) } }
+            else items(state.folders, key = { it.id }) { FolderRow(it, { door.folderMenu(it) }) { door.open(it) } }
             wide("add") {
                 Line("Add a folder", detail = "For hidden folders, and ones Android doesn't list as videos", icon = Icons.Folder, onClick = door::addFolder)
             }
@@ -150,10 +171,19 @@ fun LibraryView(state: LibraryState, door: LibraryDoor, pad: PaddingValues, stil
                 }
             }
         }
+        if (!state.loading) {
+            wide("net-title") { Section("On your network", Modifier.semantics { heading() }) }
+            items(state.spots, key = { "s" + it.id }) { ShortcutRow(it, Icons.Server, { door.spotMenu(it.id) }) { door.spot(it.id) } }
+            wide("net-add") { Line(if (state.spots.isEmpty()) "Add a computer or NAS" else "Add another", detail = if (state.spots.isEmpty()) "Windows shares, FTP and WebDAV" else null, icon = Icons.Plus, onClick = door::addSpot) }
+            wide("lists-title") { Section("Playlists", Modifier.semantics { heading() }) }
+            items(state.playlists, key = { "p" + it.id }) { ShortcutRow(it, Icons.Reels, { door.playlistMenu(it.id) }) { door.playlist(it.id) } }
+            wide("lists-add") { Line("Make a playlist", detail = if (state.playlists.isEmpty()) "Or open an M3U file or link" else null, icon = Icons.Plus, onClick = door::addPlaylist) }
+            if (state.seen > 0) wide("seen") { Line("Watched lately", detail = if (state.seen == 1) "1 film" else "${state.seen} films", icon = Icons.Clock, onClick = door::history) }
+        }
     }
 }
 
-private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) = item(key, { GridItemSpan(maxLineSpan) }) { content() }
+internal fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) = item(key, { GridItemSpan(maxLineSpan) }) { content() }
 
 @Composable
 private fun AskForVideos(allow: () -> Unit, add: () -> Unit) {
@@ -187,6 +217,19 @@ private fun FolderRow(folder: Folder, onMenu: () -> Unit, onOpen: () -> Unit) {
 }
 
 @Composable
+private fun ShortcutRow(to: Shortcut, icon: androidx.compose.ui.graphics.vector.ImageVector, onMenu: () -> Unit, onOpen: () -> Unit) {
+    val house = LocalHouse.current
+    Row(Modifier.fillMaxWidth().press(label = "Open", onHold = onMenu, onClick = onOpen).padding(start = 20.dp, end = 4.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Glyph(icon, if (house.dark) paperFor(to.id) else house.lamp, size = 26.dp)
+        Column(Modifier.padding(start = 16.dp).weight(1f)) {
+            Words(to.title, LocalPrint.current.title, lines = 1)
+            Words(to.under, LocalPrint.current.small, color = house.dim, lines = 1)
+        }
+        IconKey(Icons.More, "More for ${to.title}", tint = house.dim, onClick = onMenu)
+    }
+}
+
+@Composable
 private fun SmallFilm(film: Film, place: Place?, onMenu: () -> Unit, onPlay: () -> Unit, still: Still) {
     Column(Modifier.width(168.dp).press(label = "Play", onHold = onMenu, onClick = onPlay)) {
         Picture(film, place, Modifier.fillMaxWidth(), still)
@@ -198,11 +241,17 @@ private fun SmallFilm(film: Film, place: Place?, onMenu: () -> Unit, onPlay: () 
 
 /** A still with its length, and a line along the foot for how far someone got. */
 @Composable
-fun Picture(film: Film, place: Place?, modifier: Modifier, still: Still) {
+fun Picture(film: Film, place: Place?, modifier: Modifier, still: Still, length: Boolean = true, fresh: Boolean = false, chosen: Boolean? = null) {
     val house = LocalHouse.current
     Box(modifier.aspectRatio(16f / 9f).clip(RoundedCornerShape(7.dp)).background(house.seat)) {
         still(film, Modifier.fillMaxSize())
-        if (film.durationMs > 0) {
+        if (chosen != null) {
+            if (chosen) Box(Modifier.fillMaxSize().background(house.lamp.copy(alpha = 0.25f)))
+            Mark(chosen, Modifier.align(Alignment.TopStart).padding(6.dp))
+        } else if (fresh && film.addedAt > System.currentTimeMillis() - 7L * 24 * 3600 * 1000) {
+            Words("NEW", LocalPrint.current.clock, color = PaperInk, lines = 1, modifier = Modifier.align(Alignment.TopStart).padding(6.dp).background(paperFor(film.folderId), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+        }
+        if (film.durationMs > 0 && length) {
             Words(
                 clock(film.durationMs), LocalPrint.current.clock, color = Color.White, lines = 1,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp).background(Color(0xB3080D0A), RoundedCornerShape(4.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
@@ -212,77 +261,6 @@ fun Picture(film: Film, place: Place?, modifier: Modifier, still: Still) {
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x99000000)))
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(if (place.finished) 1f else place.fraction).height(3.dp).background(paperFor(film.folderId)))
         }
-    }
-}
-
-@Composable
-fun FilmRow(film: Film, place: Place?, showFolder: Boolean, sameShow: Boolean = false, onMenu: () -> Unit, onPlay: () -> Unit, still: Still) {
-    val house = LocalHouse.current
-    val print = LocalPrint.current
-    Row(
-        Modifier.fillMaxWidth().press(label = "Play", onHold = onMenu, onClick = onPlay).padding(start = 20.dp, end = 4.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Picture(film, place, Modifier.width(134.dp), still)
-        Column(Modifier.padding(start = 14.dp).weight(1f)) {
-            val ink = if (place?.finished == true) house.dim else house.ink
-            film.name.episodeLabel?.let { Words(it, if (sameShow) print.heading else print.heading.copy(fontSize = print.heading.fontSize * 0.8f, lineHeight = print.heading.lineHeight * 0.8f), color = ink, lines = 1) }
-            if (!sameShow || !film.name.isEpisode) Words(film.name.title, print.title, lines = if (film.name.isEpisode) 1 else 2, color = ink)
-            val facts = listOfNotNull(
-                quality(film.width, film.height), "HDR".takeIf { film.hdr },
-                when { place?.finished == true -> "Watched"; place != null -> "${span(place.leftMs)} left"; else -> bytes(film.size).takeIf { film.size > 0 } },
-                film.folderName.takeIf { showFolder },
-            )
-            Words(facts.joinToString("  ·  "), print.small, color = house.dim, lines = 1)
-        }
-        IconKey(Icons.More, "More for ${film.name.title}", tint = house.dim, onClick = onMenu)
-    }
-}
-
-@Composable
-fun FolderView(
-    folder: Folder,
-    films: List<Film>,
-    places: Map<String, Place>,
-    next: Film?,
-    pad: PaddingValues,
-    onBack: () -> Unit,
-    onSort: () -> Unit,
-    onMenu: (Film) -> Unit,
-    onPlay: (Film) -> Unit,
-    still: Still,
-) {
-    val print = LocalPrint.current
-    // A folder that holds one show needn't print its name on every row.
-    val oneShow = remember(films) { films.size > 1 && films.all { it.name.isEpisode } && films.distinctBy { it.name.showKey }.size == 1 }
-    LazyVerticalGrid(
-        GridCells.Adaptive(330.dp),
-        Modifier.fillMaxSize().background(LocalHouse.current.hall),
-        contentPadding = PaddingValues(top = pad.calculateTopPadding() + 10.dp, bottom = pad.calculateBottomPadding() + 32.dp),
-    ) {
-        wide("top") {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconKey(Icons.Back, "Back", onClick = onBack)
-                Spacer(Modifier.weight(1f))
-                IconKey(Icons.Sort, "Sort", onClick = onSort)
-            }
-        }
-        wide("name") {
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                FolderStub(folder)
-                Words(folder.name, print.marquee, Modifier.padding(start = 14.dp).semantics { heading() }, lines = 2)
-            }
-        }
-        if (next != null) {
-            wide("next") {
-                val place = places[next.key]
-                Key(
-                    (if (place != null) "Carry on" else "Play") + " " + (next.name.episodeLabel ?: next.name.title),
-                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp).fillMaxWidth(), icon = Icons.Play,
-                ) { onPlay(next) }
-            }
-        }
-        items(films, key = { it.key + it.uri }) { FilmRow(it, places[it.key], false, oneShow, { onMenu(it) }, { onPlay(it) }, still) }
     }
 }
 
@@ -297,6 +275,7 @@ fun SearchView(
     onMenu: (Film) -> Unit,
     onPlay: (Film) -> Unit,
     still: Still,
+    look: RowLook = RowLook(),
 ) {
     val house = LocalHouse.current
     val focus = remember { FocusRequester() }
@@ -307,7 +286,7 @@ fun SearchView(
             Entry(query, "Film, show or folder", Modifier.weight(1f).focusRequester(focus), onChange = onQuery)
         }
         LazyVerticalGrid(GridCells.Adaptive(330.dp), contentPadding = PaddingValues(top = 12.dp, bottom = pad.calculateBottomPadding() + 32.dp)) {
-            items(found, key = { it.key + it.uri }) { FilmRow(it, places[it.key], true, false, { onMenu(it) }, { onPlay(it) }, still) }
+            items(found, key = { it.key + it.uri }) { FilmRow(it, places[it.key], true, look, null, null, { onMenu(it) }, { onMenu(it) }, { onPlay(it) }, still) }
             if (query.isNotBlank() && found.isEmpty()) {
                 wide("none") { Words("Nothing called “$query”", LocalPrint.current.body, Modifier.padding(20.dp), color = house.dim) }
             }
@@ -316,13 +295,17 @@ fun SearchView(
 }
 
 @Composable
-fun Entry(value: String, hint: String, modifier: Modifier = Modifier, ime: ImeAction = ImeAction.Search, onDone: () -> Unit = {}, onChange: (String) -> Unit) {
+fun Entry(
+    value: String, hint: String, modifier: Modifier = Modifier, ime: ImeAction = ImeAction.Search, onDone: () -> Unit = {}, secret: Boolean = false,
+    keys: androidx.compose.ui.text.input.KeyboardType = androidx.compose.ui.text.input.KeyboardType.Unspecified, onChange: (String) -> Unit,
+) {
     val house = LocalHouse.current
     val print = LocalPrint.current
     BasicTextField(
         value, onChange, modifier.fillMaxWidth().semantics { contentDescription = hint },
         textStyle = print.body.copy(color = house.ink), singleLine = true, cursorBrush = SolidColor(house.lamp),
-        keyboardOptions = KeyboardOptions(imeAction = ime, autoCorrectEnabled = false),
+        keyboardOptions = KeyboardOptions(imeAction = ime, autoCorrectEnabled = false, keyboardType = if (secret) androidx.compose.ui.text.input.KeyboardType.Password else keys),
+        visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onAny = { onDone() }),
         decorationBox = { inner ->
             Box(Modifier.background(house.seat, RoundedCornerShape(10.dp)).heightIn(min = 48.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {

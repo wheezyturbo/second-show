@@ -80,6 +80,14 @@ class History(context: Context) {
         writer.execute { runCatching { helper.writableDatabase.delete("places", "key=?", arrayOf(key)) } }
     }
 
+    /** A film got another name. Its place goes with it. */
+    fun rename(old: String, new: String) {
+        val p = flow.value[old] ?: return
+        flow.value = flow.value - old + (new to p.copy(key = new))
+        picks.remove(old)?.let { picks[new] = it }
+        writer.execute { runCatching { helper.writableDatabase.update("places", ContentValues().apply { put("key", new) }, "key=?", arrayOf(old)) } }
+    }
+
     fun forgetAll() {
         flow.value = emptyMap()
         picks.clear()

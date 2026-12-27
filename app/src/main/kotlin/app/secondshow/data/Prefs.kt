@@ -190,7 +190,7 @@ class Prefs(context: Context) {
         e.commit()
     }.getOrDefault(false)
 
-    fun reset() { sp.edit().clear().commit() }
+    fun reset() { val folders = pickedFolders.value; sp.edit().clear().putStringSet("picked-folders", folders).commit() }
 
     companion object {
         const val LEAVE_LIGHT = -9f

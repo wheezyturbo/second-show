@@ -4,7 +4,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
 import android.net.Uri
-import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
@@ -31,12 +30,10 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.ScrubbingModeParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
-import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
-import androidx.media3.exoplayer.metadata.MetadataOutput
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
@@ -44,7 +41,6 @@ import androidx.media3.exoplayer.source.TrackGroupArray
 import androidx.media3.exoplayer.text.TextOutput
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
-import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import app.secondshow.data.Engine
@@ -163,23 +159,23 @@ class Playback(
     /** The subtitle track the second set of renderers takes, and the first set leaves alone. */
     @Volatile private var secondFormat: Format? = null
     private val texts = ArrayList<Picky>()
-    private var secondsAt = 0
+    private val secondsAt: List<Int> by lazy { (0 until chip.rendererCount).filter { chip.getRenderer(it) === texts[2] || chip.getRenderer(it) === texts[3] } }
 
     private val renderers = object : NextRenderersFactory(app) {
-        override fun createRenderers(handler: Handler, video: VideoRendererEventListener, audio: AudioRendererEventListener, text: TextOutput, metadata: MetadataOutput): Array<Renderer> {
-            val all = super.createRenderers(handler, video, audio, text, metadata)
-                .map { if (it.trackType == C.TRACK_TYPE_TEXT) Picky(it) { f -> f != secondFormat }.also(texts::add) else it }
+        /** Two sets, for two subtitles at once. */
+        override fun buildTextRenderers(context: Context, output: TextOutput, looper: Looper, mode: Int, out: ArrayList<Renderer>) {
             val under = object : TextOutput {
-                override fun onCues(group: CueGroup) { if (!onMpv) { secondWords = group.cues; speak() } }
-            }
-            val looper = Looper.getMainLooper()
-            secondsAt = all.size
-            return (all + listOf(FfmpegTextRenderer(app, under, looper, setup.fonts), NextTextRenderer(under, looper)).map { Picky(it) { f -> f == secondFormat }.also(texts::add) }).toTypedArray()
+                /** Styled subtitles are drawn as big as the picture is shown, so they stay sharp. */
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            if (!onMpv && width > 0 && height > 0) texts.forEach { chip.createMessage(it).setType(Renderer.MSG_SET_VIDEO_OUTPUT_RESOLUTION).setPayload(androidx.media3.common.util.Size(width, height)).send() }
         }
 
-        override fun buildTextRenderers(context: Context, output: TextOutput, looper: Looper, mode: Int, out: ArrayList<Renderer>) {
-            out.add(FfmpegTextRenderer(context, output, looper, setup.fonts))
-            out.add(NextTextRenderer(output, looper))
+        override fun onCues(group: CueGroup) { if (!onMpv) { secondWords = group.cues; speak() } }
+            }
+            val sets = listOf(FfmpegTextRenderer(context, output, looper, setup.fonts), NextTextRenderer(output, looper)).map { Picky(it) { f -> f != secondFormat } } +
+                listOf(FfmpegTextRenderer(context, under, looper, setup.fonts), NextTextRenderer(under, looper)).map { Picky(it) { f -> f == secondFormat } }
+            texts += sets
+            out += sets
         }
 
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
@@ -368,6 +364,8 @@ class Playback(
         mpvLive { setup.words() }
         if (flow.value.film != null && flow.value.trouble == null) { settled = emptySet(); if (onMpv) mpv.plain() else reload() }
     }
+
+    fun mpvLines(): List<String> = if (mpvLazy.isInitialized()) mpv.lines() else emptyList()
 
     /** For settings mpv only reads when it starts. */
     fun mpvAgain() {
@@ -638,7 +636,7 @@ class Playback(
     /** One frame on or back. */
     fun step(forward: Boolean) {
         player.pause()
-        if (onMpv) mpv.live { MPVLib.command(if (forward) "frame-step" else "frame-back-step") } else {
+        if (onMpv) mpv.step(forward) else {
             val rate = flow.value.facts.rate.takeIf { it > 1f } ?: 24f
             val one = Math.round(1000.0 / rate).coerceAtLeast(1)
             chip.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
@@ -684,7 +682,7 @@ class Playback(
         val selector = chip.trackSelector as DefaultTrackSelector
         val b = selector.buildUponParameters()
         if (main != null) b.setOverrideForType(TrackSelectionOverride(main.first.mediaTrackGroup, main.second))
-        for (r in secondsAt..secondsAt + 1) {
+        for (r in secondsAt) {
             @Suppress("DEPRECATION") b.clearSelectionOverrides(r)
             if (found != null) @Suppress("DEPRECATION") b.setSelectionOverride(r, TrackGroupArray(found.first.mediaTrackGroup), DefaultTrackSelector.SelectionOverride(0, found.second))
         }

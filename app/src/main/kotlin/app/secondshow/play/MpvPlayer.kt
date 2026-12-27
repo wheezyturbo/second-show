@@ -221,7 +221,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
                 "seekable" -> { seekable = v; invalidateState() }
                 "eof-reached" -> if (v && loaded) ended()
                 // A key or a script of the owner's may pause as well.
-                "pause" -> if (loaded && !ending && v == go && state == STATE_READY) { go = !v; why = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST; if (go) ears(true); invalidateState() }
+                "pause" -> if (loaded && !ending && android.os.SystemClock.elapsedRealtime() - steppedAt > 700 && v == go && state == STATE_READY) { go = !v; why = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST; if (go) ears(true); invalidateState() }
             }
         }
     }
@@ -518,6 +518,14 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         MPVLib.command("seek", (to / 1000.0).toString(), if (setup.exactSeek && !rough) "absolute+exact" else "absolute+keyframes")
         MPVLib.setPropertyBoolean("pause", !go)
         return done
+    }
+
+    private var steppedAt = 0L
+
+    /** mpv lets go and stops again for each frame. That isn't the film being played. */
+    fun step(forward: Boolean) = live {
+        steppedAt = android.os.SystemClock.elapsedRealtime()
+        MPVLib.command(if (forward) "frame-step" else "frame-back-step")
     }
 
     /** While a finger drags along the film, near enough is good enough, and much faster. */

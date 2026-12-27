@@ -71,4 +71,20 @@ class NamesTest {
         assertEquals("café", Subtitles.decode("café".toByteArray(charset("windows-1252"))))
         assertEquals("ml", Subtitles.languageOf("Malayalam")); assertEquals("en", Subtitles.languageOf("eng")); assertEquals(null, Subtitles.languageOf("forced"))
     }
+
+    @Test fun readsPlaylists() {
+        val l = app.secondshow.data.Playlists.parse("#EXTM3U\n#EXTINF:125 tvg-name=\"A, b\",First one\nhttp://x.org/a.mp4\n\nsub/b.mkv\n", "http://y.org/lists/l.m3u")
+        assertEquals(listOf("First one", "b.mkv"), l.map { it.fileName }); assertEquals(125_000, l[0].durationMs); assertEquals("http://y.org/lists/sub/b.mkv", l[1].uri)
+    }
+
+    @Test fun findsBranches() {
+        fun f(p: String, n: String) = app.secondshow.model.Film(n, n, n, path = p)
+        val all = listOf(f("Movies/Shows/A", "1"), f("Movies/Shows/B", "2"), f("Movies", "3"), f("DCIM/Camera", "4"))
+        val top = app.secondshow.model.branch(all, "")
+        assertEquals(listOf("DCIM", "Movies"), top.branches.map { it.name })
+        val movies = app.secondshow.model.branch(all, "Movies")
+        assertEquals(listOf("3"), movies.films.map { it.key }); assertEquals("Shows", movies.branches.single().name)
+        assertEquals(listOf("A", "B"), app.secondshow.model.branch(all, "Movies/Shows").branches.map { it.name })
+        assertEquals("a chain of single folders is skipped", "DCIM/Camera", app.secondshow.model.branch(all, "DCIM").path)
+    }
 }

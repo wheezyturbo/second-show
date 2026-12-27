@@ -10,6 +10,28 @@ FFmpeg. GNU Lesser General Public License 2.1 or later, built with version 3 par
 https://ffmpeg.org
 
 
+mpv, by the mpv developers. GNU General Public License 2.0 or later. The second engine: old formats, Anime4K, picture filters and scripts.
+https://github.com/mpv-player/mpv
+
+
+mpv-android, by Ilya Zhuravlev and contributors (MIT), in the build by the mpvEx project (LGPL 2.1). Brings mpv to Android, with an FFmpeg of its own, libplacebo (LGPL 2.1), Lua (MIT) and shaderc (Apache 2.0). Its FFmpeg libraries were given other file names so they can live beside NextLib's. Nothing else in them was changed.
+https://github.com/mpv-android/mpv-android
+https://github.com/marlboro-advance/mpv-android
+
+
+Anime4K, by bloc97. MIT License, copyright (c) 2019 bloc97. The shaders that sharpen drawn films, unchanged.
+https://github.com/bloc97/Anime4K
+
+
+smbj and ASN.1 for Java, by Hierynomus. Apache License 2.0. mbassador, by Benjamin Diedrichsen (MIT). Bouncy Castle, by the Legion of the Bouncy Castle (MIT). dcerpc, by Rapid7 (BSD 3-Clause). They read Windows shares.
+
+
+Apache Commons Net, by the Apache Software Foundation. Apache License 2.0. Reads FTP folders. OkHttp and Okio, by Square. Apache License 2.0. Read WebDAV folders.
+
+
+Mozilla's list of certificate authorities, as published by the curl project. Mozilla Public License 2.0.
+
+
 AndroidX Media3 and Jetpack Compose, by the Android Open Source Project. Apache License 2.0.
 https://github.com/androidx/media
 

@@ -63,6 +63,14 @@ class Library(private val context: Context, private val prefs: Prefs, private va
         soon = scope.launch { delay(1200); refresh() }
     }
 
+    /** Asks Android to look at the usual places again, for films another app put there without saying so. */
+    fun rescan() {
+        val root = android.os.Environment.getExternalStorageDirectory()
+        val places = (listOf("Movies", "Download", "DCIM", "Pictures").map { java.io.File(root, it) } + shelf.value.films.map { it.path }.distinct().map { java.io.File(root, it) }).map { it.path }.distinct()
+        android.media.MediaScannerConnection.scanFile(context, places.toTypedArray(), null) { _, _ -> refreshSoon() }
+        refresh()
+    }
+
     fun refresh() {
         watch()
         job?.cancel()
@@ -103,10 +111,12 @@ class Library(private val context: Context, private val prefs: Prefs, private va
             add(MediaStore.Video.Media.DATE_ADDED)
             if (Build.VERSION.SDK_INT >= 29) add(MediaStore.Video.Media.ORIENTATION)
             if (Build.VERSION.SDK_INT >= 30) add(MediaStore.Video.Media.COLOR_TRANSFER)
+            @Suppress("DEPRECATION") add(MediaStore.Video.Media.DATA)
         }
         val films = ArrayList<Film>()
         context.contentResolver.query(table, want.toTypedArray(), null, null, null)?.use { c ->
             val at = want.map { c.getColumnIndex(it) }
+            @Suppress("DEPRECATION") val data = c.getColumnIndex(MediaStore.Video.Media.DATA)
             fun text(i: Int) = at.getOrNull(i)?.takeIf { it >= 0 }?.let { c.getString(it) }
             fun long(i: Int) = at.getOrNull(i)?.takeIf { it >= 0 }?.let { c.getLong(it) } ?: 0L
             while (c.moveToNext()) {
@@ -121,16 +131,24 @@ class Library(private val context: Context, private val prefs: Prefs, private va
                     width = (if (turned) long(5) else long(4)).toInt(), height = (if (turned) long(4) else long(5)).toInt(),
                     folderId = text(6) ?: "", folderName = text(7) ?: "Phone storage", addedAt = long(8) * 1000,
                     hdr = transfer == 6 || transfer == 7, // MediaFormat.COLOR_TRANSFER_ST2084 and _HLG
+                    path = if (data < 0) "" else tidy(c.getString(data).orEmpty()),
                 )
             }
         }
         return films
     }
 
+    /** "/storage/emulated/0/Movies/Shows/a.mkv" is "Movies/Shows" to people. A memory card keeps its name in front. */
+    private fun tidy(full: String): String {
+        val folder = full.substringBeforeLast('/', "")
+        return if (folder.startsWith("/storage/emulated/")) folder.removePrefix("/storage/emulated/").substringAfter('/', "").ifEmpty { "Phone storage" }
+        else folder.removePrefix("/storage/").let { "Memory card" + if ('/' in it) "/" + it.substringAfter('/') else "" }
+    }
+
     private fun readPicked(tree: Uri, subs: HashMap<String, List<Sidecar>>): List<Film> {
         val films = ArrayList<Film>()
         val root = DocumentsContract.getTreeDocumentId(tree)
-        fun walk(id: String, name: String, depth: Int) {
+        fun walk(id: String, name: String, depth: Int, path: String) {
             val inside = ArrayList<Pair<String, String>>()
             val near = ArrayList<Sidecar>()
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id)
@@ -151,16 +169,17 @@ class Library(private val context: Context, private val prefs: Prefs, private va
                         mime == DocumentsContract.Document.MIME_TYPE_DIR -> inside += child to label
                         isFilm(label, mime) -> {
                             val size = c.getLong(3)
-                            films += Film("$label|$size", uri.toString(), label, size = size, folderId = "tree:$id", folderName = name, addedAt = c.getLong(4))
+                            films += Film("$label|$size", uri.toString(), label, size = size, folderId = "tree:$id", folderName = name, addedAt = c.getLong(4), path = path)
                         }
                         Subtitles.isSubtitle(label) -> near += Sidecar(uri, label)
                     }
                 }
             }
             if (near.isNotEmpty()) subs["tree:$id"] = near
-            if (depth < 8) inside.forEach { (child, label) -> walk(child, label, depth + 1) }
+            if (depth < 8) inside.forEach { (child, label) -> walk(child, label, depth + 1, "$path/$label") }
         }
-        walk(root, root.substringAfterLast('/').substringAfterLast(':').ifEmpty { "Picked folder" }, 0)
+        val first = root.substringAfterLast('/').substringAfterLast(':').ifEmpty { "Picked folder" }
+        walk(root, first, 0, root.substringAfter(':').ifEmpty { first })
         return films
     }
 
@@ -188,7 +207,8 @@ class Library(private val context: Context, private val prefs: Prefs, private va
     }
 
     fun addPicked(tree: Uri) {
-        runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) }
+            .onFailure { runCatching { context.contentResolver.takePersistableUriPermission(tree, Intent.FLAG_GRANT_READ_URI_PERMISSION) } }
         prefs.pickedFolders.value = prefs.pickedFolders.value + tree.toString()
         refresh()
     }

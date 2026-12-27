@@ -26,6 +26,12 @@ class Stills(private val context: Context, private val net: Net) {
     private val folder = File(context.cacheDir, "stills").apply { mkdirs() }
     private val failed = HashSet<String>()
 
+    fun clear() {
+        memory.evictAll()
+        synchronized(failed) { failed.clear() }
+        folder.listFiles()?.forEach { it.delete() }
+    }
+
     fun ready(film: Film): Bitmap? = memory.get(film.key)
 
     suspend fun load(film: Film): Bitmap? {

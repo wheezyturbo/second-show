@@ -16,8 +16,14 @@ import app.secondshow.data.Anime
 import app.secondshow.data.Effort
 import app.secondshow.data.Engine
 import app.secondshow.data.History
+import app.secondshow.data.Watching
 import app.secondshow.data.Leaving
 import app.secondshow.model.Film
+import app.secondshow.net.DavLine
+import app.secondshow.net.Kind
+import app.secondshow.net.NotAllowed
+import app.secondshow.net.Spot
+import app.secondshow.net.Spots
 import app.secondshow.play.Now
 import app.secondshow.play.PlayerActivity
 import app.secondshow.play.Way
@@ -168,7 +174,7 @@ class OnPhoneTest {
         if (Build.VERSION.SDK_INT >= 30) {
             assertTrue("old alphabet: ${now.subtitles}", until(5) { now.subtitles.any { "French" in it.label } })
             main { play.pickSubtitle(now.subtitles.first { "French" in it.label }.id); play.player.seekTo(2000) }
-            assertTrue(until(5) { main { play.player.currentCues.cues.any { it.text?.contains("Où étés-vous") == true } } })
+            assertTrue(until(5) { main { play.words.first.any { it.text?.contains("Où étés-vous") == true } } })
             main { play.pickSubtitle(null); app.prefs.subsOff.value = false }
         }
     }
@@ -268,8 +274,11 @@ class OnPhoneTest {
         press(By.desc("Settings"))
         SystemClock.sleep(900)
         shot("settings")
-        phone.pressBack()
-        SystemClock.sleep(500)
+        for (part in listOf("Looks", "Playing", "Fingers and buttons", "Subtitles", "mpv")) {
+            press(By.text(part)); SystemClock.sleep(700); shot("settings-" + part.take(4).lowercase().trim()); phone.pressBack(); SystemClock.sleep(400)
+        }
+        press(By.text("Fingers and buttons")); press(By.text("Move the buttons")); SystemClock.sleep(600); shot("keys")
+        repeat(3) { phone.pressBack(); SystemClock.sleep(400) }
         press(By.desc("Search"))
         SystemClock.sleep(500)
         phone.executeShellCommand("input text hevc")
@@ -341,5 +350,95 @@ class OnPhoneTest {
             assertTrue("$engine second words", w.second.isNotEmpty())
         }
         app.prefs.engine.value = Engine.Auto
+    }
+
+    /** The three computers that tools/virtual-phone.sh sets up. */
+    @Test fun j_networkFolders() {
+        val spots = listOf(
+            Spot("smb", Kind.Smb, "Samba", "10.0.2.2", 0, "tester", "thrown-away", ""), Spot("ftp", Kind.Ftp, "FTP", "10.0.2.2", 2121, "tester", "thrown-away", ""),
+            Spot("dav", Kind.Dav, "WebDAV", "10.0.2.2", 8080, "tester", "thrown-away", ""),
+        )
+        val bad = ArrayList<String>()
+        fun <T> tryIt(what: String, block: () -> T): T? = runCatching(block).onFailure { say("  $what: $it"); bad += what }.getOrNull()
+        for (spot in spots) {
+            app.spots.save(spot)
+            assertEquals("password comes back unlocked", "thrown-away", Spots(app).find(spot.id)?.password)
+            val top = tryIt("${spot.name} list") { app.net.list(spot, "/") } ?: continue
+            say("${spot.name}: ${top.map { it.name + if (it.dir) "/" else " ${it.size}" }}")
+            val base = if (spot.kind == Kind.Smb) "/films" else ""
+            val films = tryIt("${spot.name} films") { app.net.list(spot, "$base/") }.orEmpty()
+            val show = tryIt("${spot.name} show") { app.net.list(spot, "$base/Some Show") }.orEmpty()
+            for ((folder, file, engine) in listOf(Triple("$base/Some Show", show.firstOrNull { "S01E01" in it.name && it.name.endsWith("mkv") }, null), Triple(base, films.firstOrNull { it.name.endsWith("wmv") }, Way.Mpv))) {
+                if (file == null) { bad += "${spot.name} no file"; continue }
+                val f = app.net.film(spot, folder, file)
+                open(f, fromStart = true)
+                val ok = showing(f) && now.trouble == null && until(20) { at > 1500 }
+                main { play.player.seekTo(if (engine == null) 60_000 else 12_000) }
+                val asked = SystemClock.elapsedRealtime()
+                val landed = until(25) { main { play.player.playbackState == 3 } && at > (if (engine == null) 60_300 else 12_300) }
+                say("  ${file.name}: ${now.facts.way} first picture ${now.facts.firstFrameMs} ms, jump ${SystemClock.elapsedRealtime() - asked} ms, subtitles ${now.subtitles.map { it.label + " " + it.detail }}, trouble ${now.trouble}")
+                if (!ok || !landed) bad += "${spot.name} ${file.name}"
+                if (engine == null && now.subtitles.none { "from a file" in it.detail }) bad += "${spot.name} subtitles"
+            }
+            main { play.close() }
+        }
+        val wrong = runCatching { app.net.connect(spots[0].copy(password = "nope")).use { it.list("/") } }.exceptionOrNull()
+        say("wrong password: $wrong"); assertTrue("says the password is wrong", wrong is NotAllowed)
+        val wrong2 = runCatching { app.net.connect(spots[2].copy(password = "nope")).use { it.list("/") } }.exceptionOrNull()
+        assertTrue("says so for WebDAV", wrong2 is NotAllowed)
+        val own = spots[2].copy(port = 8443, secure = true)
+        assertTrue("a strange certificate is refused", runCatching { app.net.connect(own).use { it.list("/") } }.isFailure)
+        val print = DavLine.fingerprint("10.0.2.2", 8443)
+        assertTrue("and taken once trusted", runCatching { app.net.connect(own.copy(pinned = print)).use { it.list("/") } }.getOrThrow().isNotEmpty())
+        app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("page", "net:ftp:/"))
+        SystemClock.sleep(3500); shot("network-folder")
+        app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK).putExtra("page", "spot:"))
+        SystemClock.sleep(1500); shot("network-add")
+        spots.forEach { app.spots.remove(it.id) }
+        assertEquals("network", emptyList<String>(), bad)
+    }
+
+    @Test fun k_filesAndPlaylists() {
+        if (Build.VERSION.SDK_INT < 30) return
+        val f = film("S01E02")
+        val home = app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        app.startActivity(Intent(home).putExtra("page", "folder:" + f.folderId))
+        press(By.desc("Choose several")); press(By.textContains("S1 E2"))
+        shot("choosing")
+        press(By.desc("Rename"))
+        SystemClock.sleep(800)
+        phone.wait(Until.findObject(By.clazz("android.widget.EditText")), 3000).text = "Renamed Film"
+        press(By.text("Rename it"))
+        phone.wait(Until.findObject(By.textContains("llow")), 4000)
+        shot("android-asks")
+        phone.findObjects(By.clickable(true)).firstOrNull { it.text?.equals("Allow", true) == true }?.click()
+        val renamed = until(15) { app.library.shelf.value.films.any { it.fileName == "Renamed Film.mkv" } }
+        say("renamed: $renamed, beside it ${app.library.shelf.value.films.firstOrNull { it.fileName == "Renamed Film.mkv" }?.let { app.library.sidecars(it) }}")
+        assertTrue("renamed", renamed)
+        main { app.files.copy(listOf(film("h264-aac.mp4")), "Movies/Copies") }
+        assertTrue("copied", until(30) { app.library.shelf.value.films.any { it.path == "Movies/Copies" } })
+        val list = main { app.playlists.make("Friday", listOf(film("h264-aac.mp4"), film("vp9-opus.webm"))) }
+        main { app.playlists.add(list.id, listOf(film("tall.mp4"), film("tall.mp4"))) }
+        assertEquals(3, app.playlists.find(list.id)!!.films.size)
+        app.startActivity(Intent(home).putExtra("page", "list:" + list.id))
+        SystemClock.sleep(2500); shot("playlist")
+        val films = app.playlists.find(list.id)!!.films
+        open(films[0], films, fromStart = true)
+        showing(films[0])
+        main { play.watching(Watching.All); play.shuffle(true) }
+        assertEquals("shuffled keeps every film", films.map { it.key }.toSet(), main { play.queued.map { it.key }.toSet() })
+        assertEquals("and the one that's on", films[0].key, now.film?.key)
+        main { play.shuffle(false); play.watching(Watching.Next) }
+        assertEquals("back in order", films.map { it.key }, main { play.queued.map { it.key } })
+        say("frame steps from ${at.also { main { play.player.pause() } }}")
+        SystemClock.sleep(500)
+        val before = at
+        main { repeat(3) { play.step(true) } }
+        assertTrue("three frames on: $before to $at", until(5) { at - before in 60..260 })
+        main { app.playlists.remove(list.id) }
+        val saved = main { app.prefs.export() }
+        assertTrue("settings come back", main { app.prefs.import(saved) })
+        val report = runBlocking { app.probe.report(film("hevc-hdr10")) }
+        say("details: $report"); assertTrue(report.any { it.first == "Picture" })
     }
 }

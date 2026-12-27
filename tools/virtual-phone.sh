@@ -16,11 +16,23 @@ wait $MAKING; adb push -q /tmp/films/. /sdcard/Movies/ > /dev/null
 if [ "$API" -ge 29 ]; then adb shell content call --uri content://media --method scan_volume --arg external_primary > /dev/null
 else adb shell 'find /sdcard/Movies -type f | while read f; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" > /dev/null; done'; fi
 sleep 5
+# Three other computers, all of them this one. A virtual phone reaches it at 10.0.2.2.
+if [ "$PART" = tests ]; then
+  { sudo mkdir -p /srv/films && sudo cp -r "/tmp/films/Some Show" /srv/films/ && sudo cp /tmp/films/Formats/{wmv2-wma.wmv,hevc-hdr10-eac3.mkv,h264-aac.mp4} /srv/films/ && sudo chmod -R a+rX /srv/films
+  sudo useradd -M tester; printf 'thrown-away\nthrown-away\n' | sudo smbpasswd -s -a tester
+  printf '[global]\nserver min protocol = SMB2\nmap to guest = never\nlog level = 1\n[films]\npath = /srv/films\nread only = yes\nvalid users = tester\n' | sudo tee /etc/samba/smb.conf
+  sudo systemctl restart smbd || sudo smbd -D
+  openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls.key -out /tmp/tls.crt -days 2 -subj /CN=10.0.2.2
+  rclone serve ftp /srv/films --addr 0.0.0.0:2121 --public-ip 10.0.2.2 --passive-port 30000-30050 --user tester --pass thrown-away --read-only &
+  rclone serve webdav /srv/films --addr 0.0.0.0:8080 --user tester --pass thrown-away --read-only &
+  rclone serve webdav /srv/films --addr 0.0.0.0:8443 --user tester --pass thrown-away --read-only --cert /tmp/tls.crt --key /tmp/tls.key & } > "$P-servers.txt" 2>&1
+  sleep 2; curl -s -u tester:thrown-away http://127.0.0.1:8080/ | head -c 200 >> "$P-servers.txt"
+fi
 D=$(find apks/debug -name '*x86_64*.apk'); T=$(find apks/androidTest -name '*.apk'); R=$(find apks/release -name '*x86_64*.apk')
 if [ "$PART" = tests ]; then
 put() { for i in 1 2 3; do adb install -r -g "$1" 2>&1 | tail -1 | tee -a "$P-$PART-setup.txt" | grep -q Success && return; sleep 10; done; echo "couldn't install $1"; exit 1; }
 put "$D"; put "$T"
-timeout 600 adb shell am instrument -w -r $ID.test/androidx.test.runner.AndroidJUnitRunner > "$P-tests.txt" 2>&1
+timeout 1100 adb shell am instrument -w -r $ID.test/androidx.test.runner.AndroidJUnitRunner > "$P-tests.txt" 2>&1
 adb logcat -d > "$P-log.txt"; grep -aE 'FATAL|AndroidRuntime|SecondShow|ANR in' "$P-log.txt" | head -200 > "$P-crashes.txt"; gzip -f "$P-log.txt"
 adb pull -q /sdcard/Android/data/$ID/files/. "$P-pictures" > /dev/null 2>&1
 grep -E 'OK \(|FAILURES' "$P-tests.txt" || true

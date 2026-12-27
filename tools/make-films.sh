@@ -69,6 +69,11 @@ $F $(pic 640x360 25) $snd -c:v wmv2 -q:v 4 -c:a wmav2 "$W/wmv2-wma.wmv"
 $F $(pic 720x576 25) $snd -c:v mpeg2video -q:v 4 -c:a ac3 "$W/mpeg2-ac3.mpg"
 $F $(pic 1280x720 25) $snd -c:v mpeg2video -q:v 4 -c:a ac3 "$W/mpeg2-ac3.ts"
 $F $(pic 640x360 25) $snd -ar 44100 -c:v flv -q:v 4 -c:a libmp3lame "$W/sorenson.flv"
+$F $(pic 640x360 25) $snd -c:v wmv1 -q:v 4 -c:a wmav1 "$W/wmv1-wma.asf"
+$F $(pic 352x288 25) -f lavfi -i "sine=440:r=22050:d=20" -c:v rv10 -q:v 5 -c:a ac3 -ar 44100 "$W/realvideo.rm"
+$F $(pic 640x360 25) $snd -c:v libtheora -q:v 6 -c:a libvorbis "$W/theora-vorbis.ogv"
+$F $(pic 640x360 25) $snd -c:v mjpeg -q:v 5 -pix_fmt yuvj420p -c:a pcm_s16le "$W/mjpeg-pcm.avi"
+$F $(pic 640x360 25) $snd -c:v prores_ks -profile:v 1 -c:a pcm_s16le "$W/prores.mov"
 $F $(pic 640x360 25) $snd -c:v libx264 -preset veryfast -g 50 -pix_fmt yuv420p -c:a truehd -strict -2 "$W/h264-truehd.mkv"
 $F $(pic 640x360 25) -f lavfi -i "sine=440:r=48000:d=15" -f lavfi -i "sine=660:r=48000:d=15" -i a.srt -i a.ass -i ch.txt \
   -map 0:v -map 1:a -map 2:a -map 3:s -map 4:s -map_metadata 5 -c:v libx264 -preset veryfast -g 50 -pix_fmt yuv420p -c:a:0 aac -c:a:1 ac3 -c:s:0 srt -c:s:1 ass \
