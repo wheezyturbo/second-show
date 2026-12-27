@@ -10,6 +10,7 @@ import android.util.Size
 import app.secondshow.model.Film
 import app.secondshow.net.Net
 import io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever
+import `is`.xyz.mpv.MPVLib
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -63,8 +64,19 @@ class Stills(private val context: Context, private val net: Net) {
             runCatching { context.contentResolver.loadThumbnail(uri, Size(480, 480), null).software() }.getOrNull()
         } else null
         if (quick != null && !dull(quick)) return quick
-        return dig(film, uri) ?: quick
+        return dig(film, uri) ?: quick ?: old(film, uri)
     }
+
+    /** The oldest formats need mpv's readers for their still as well. They are looked at one after another. */
+    private fun old(film: Film, uri: Uri): Bitmap? = synchronized(this) {
+        runCatching {
+            (if (Net.isNet(film.uri)) return null else context.contentResolver.openFileDescriptor(uri, "r"))?.use { fd ->
+                if (!ready) { MPVLib.setThumbnailJavaVM(context); ready = true }
+                MPVLib.grabThumbnailFast("/proc/self/fd/${fd.fd}", (film.durationMs * 0.2 / 1000).coerceAtLeast(1.0), 480, false)?.software()?.let(::shrink)
+            }
+        }.getOrNull()
+    }
+    private var ready = false
 
     private fun dig(film: Film, uri: Uri): Bitmap? = runCatching {
         (if (Net.isNet(film.uri)) net.descriptor(uri) else context.contentResolver.openFileDescriptor(uri, "r"))?.use { fd ->

@@ -229,6 +229,7 @@ class Playback(
         MpvPlayer(app, session, setup).apply {
             onCues = { a, b -> if (onMpv) { firstWords = a; secondWords = b; speak() } }
             onFacts = { if (onMpv) mpvFacts() }
+            onTracks = { if (onMpv) heard(player.currentTracks) }
             onChapters = { list -> if (onMpv && list.size > 1) flow.value = flow.value.copy(chapters = list) }
         }
     }
@@ -283,6 +284,7 @@ class Playback(
 
     /** Films no chip and no phone knows. Going to mpv straight away saves trying everything else first. */
     private val mpvFirst = setOf("wmv", "asf", "rm", "rmvb", "ra", "wtv", "nsv", "nut", "roq", "vqa", "mlv", "drc")
+    private val soundOnlyFiles = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav", "mka", "wma", "m4b", "oga", "aiff", "ape")
     private val byMpv = HashSet<String>()
     private var shutting: Job? = null
 
@@ -523,7 +525,8 @@ class Playback(
 
     private fun delays() {
         texts.forEach { it.clock?.syncOffsetMilliseconds = late.toLong(); it.clock?.syncSpeedMultiplier = pace }
-        setup.onStart = { setup.delays(late, (shiftUs / 1000).toInt(), pace) }
+        val (words, sound, speed) = Triple(late, (shiftUs / 1000).toInt(), pace)
+        setup.onStart = { setup.delays(words, sound, speed) }
         mpvLive { setup.onStart() }
     }
 
@@ -671,7 +674,7 @@ class Playback(
 
     private fun applySecond(id: String?) {
         val found = id?.let { find(player.currentTracks, C.TRACK_TYPE_TEXT, it) }
-        if (onMpv) { mpv.second(found?.first?.getTrackFormat(found.second)?.id); heard(player.currentTracks); return }
+        if (onMpv) { mpv.second(found?.first?.getTrackFormat(found.second)?.id); return }
         val format = found?.first?.getTrackFormat(found.second)
         if (format == secondFormat) return
         // The first one is named outright, or the player would take the second one for it.
@@ -1014,7 +1017,14 @@ class Playback(
             heard(tracks)
             // Nothing here can show this picture. A decoder that only says the film is bigger than it promises still gets to try.
             val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
-            if (video.isNotEmpty() && video.none { it.isSupported(true) } && !flow.value.soundOnly) stepDown(key, null)
+            val film = flow.value.film
+            when {
+                onMpv || flow.value.soundOnly -> Unit
+                video.isNotEmpty() && video.none { it.isSupported(true) } -> if (byMpv.add(key)) scope.launch(Dispatchers.Main) { if (flow.value.film?.key == key) rethink() } else stepDown(key, null)
+                // Android's reader leaves out pictures it has never heard of, like ProRes, and plays the sound on its own.
+                video.isEmpty() && tracks.groups.isNotEmpty() && film != null && !film.uri.startsWith("http") && film.fileName.substringAfterLast('.', "").lowercase() !in soundOnlyFiles && byMpv.add(key) ->
+                    scope.launch(Dispatchers.Main) { if (flow.value.film?.key == key) rethink() }
+            }
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -1071,6 +1081,7 @@ class Playback(
     private fun explain(code: Int, error: Throwable?): String {
         generateSequence(error) { it.cause }.firstOrNull { it is app.secondshow.net.NotAllowed || it is java.io.FileNotFoundException && flow.value.film?.uri?.let(Net::isNet) == true }?.let { return it.message!! }
         if (flow.value.film?.uri?.let(Net::isNet) == true && generateSequence(error) { it.cause }.any { it is java.io.IOException && it !is androidx.media3.common.ParserException }) return "The other computer doesn't answer. Check that it's on, and that this phone is on the same network."
+        if (onMpv && code == PlaybackException.ERROR_CODE_TIMEOUT) return "mpv stopped answering. Swipe this app away from the recent apps, then open the film again."
         return if (onMpv && code !in gone) "This file is damaged, or it isn't a video." else explain(code)
     }
 
@@ -1129,26 +1140,27 @@ class Playback(
     /** Frames shown and dropped so far. */
     fun frames(): Pair<Int, Int>? {
         if (!onMpv) return chip.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount to it.droppedBufferCount }
-        if (!mpv.running) return null
-        return ((MPVLib.getPropertyInt("estimated-frame-number") ?: 0) to (MPVLib.getPropertyInt("frame-drop-count") ?: 0) + (MPVLib.getPropertyInt("decoder-frame-drop-count") ?: 0))
+        mpv.live { drawn = (MPVLib.getPropertyInt("estimated-frame-number") ?: 0) to (MPVLib.getPropertyInt("frame-drop-count") ?: 0) + (MPVLib.getPropertyInt("decoder-frame-drop-count") ?: 0) }
+        return drawn
     }
 
+    @Volatile private var drawn: Pair<Int, Int>? = null
+
     private fun mpvFacts() {
-        fun text(k: String) = MPVLib.getPropertyString(k)
-        val gamma = text("video-params/gamma")
-        val hdr = when (gamma) { "pq" -> "HDR10"; "hlg" -> "HLG HDR"; else -> null }
-        if (setup.hdr != (hdr != null)) { setup.hdr = hdr != null; setup.chooseChip() }
-        val by = text("hwdec-current")?.takeIf { it != "no" && it.isNotEmpty() }
-        facts {
-            it.copy(
-                way = Way.Mpv, decoder = by ?: "FFmpeg", hdr = hdr, ffmpegReader = true,
-                width = MPVLib.getPropertyInt("width") ?: it.width, height = MPVLib.getPropertyInt("height") ?: it.height,
-                rate = MPVLib.getPropertyDouble("container-fps")?.toFloat() ?: it.rate,
-                codec = text("video-format")?.let { c -> codecName(MpvPlayer.videoMime(c)) } ?: it.codec,
-                audio = listOfNotNull(text("audio-codec-name")?.let { c -> codecName(MpvPlayer.mimeOf(C.TRACK_TYPE_AUDIO, c)) }, channels(MPVLib.getPropertyInt("audio-params/channel-count") ?: 0), MPVLib.getPropertyInt("audio-params/samplerate")?.let { r -> "${r / 1000.0} kHz" }).joinToString(" "),
-                audioDecoder = text("current-ao").orEmpty(), firstFrameMs = if (it.firstFrameMs >= 0) it.firstFrameMs else SystemClock.elapsedRealtime() - openedAt,
+        val since = openedAt
+        mpv.ask({
+            fun text(k: String) = MPVLib.getPropertyString(k)
+            fun num(k: String) = MPVLib.getPropertyInt(k)
+            val hdr = when (text("video-params/gamma")) { "pq" -> "HDR10"; "hlg" -> "HLG HDR"; else -> null }
+            if (setup.hdr != (hdr != null)) { setup.hdr = hdr != null; setup.chooseChip() }
+            Facts(
+                way = Way.Mpv, decoder = text("hwdec-current")?.takeIf { it != "no" && it.isNotEmpty() } ?: "FFmpeg", hdr = hdr, ffmpegReader = true,
+                width = num("width") ?: 0, height = num("height") ?: 0, rate = MPVLib.getPropertyDouble("container-fps")?.toFloat() ?: 0f,
+                codec = text("video-format")?.let { c -> codecName(MpvPlayer.videoMime(c)) }.orEmpty(),
+                audio = listOfNotNull(text("audio-codec-name")?.let { c -> codecName(MpvPlayer.mimeOf(C.TRACK_TYPE_AUDIO, c)) }, channels(num("audio-params/channel-count") ?: 0), num("audio-params/samplerate")?.let { r -> "${r / 1000.0} kHz" }).joinToString(" "),
+                audioDecoder = text("current-ao").orEmpty(),
             )
-        }
+        }) { new -> if (onMpv && since == openedAt) facts { new.copy(firstFrameMs = if (it.firstFrameMs >= 0) it.firstFrameMs else SystemClock.elapsedRealtime() - openedAt) } }
     }
 
     private inner class Gauge : AnalyticsListener {

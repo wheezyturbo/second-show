@@ -9,8 +9,10 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
 import android.view.SurfaceHolder
 import android.view.SurfaceView
@@ -36,16 +38,22 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import `is`.xyz.mpv.MPVLib
 import `is`.xyz.mpv.MPVNode
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * mpv's engine, dressed as an Android player, so the rest of the app can't tell which of the two is running.
  *
  * It plays what the phone's own chip can't: WMV, old Flash films, RealMedia. It also does what a chip can't:
  * redraw every frame, for Anime4K, picture filters and mpv's own settings.
+ *
+ * mpv answers when it has time, and a decoder that hangs can keep it busy for ever. So nothing here waits for it on the
+ * thread that draws the app: every word to mpv goes through [hand], in order, and the answers come back through [main].
  */
 @OptIn(UnstableApi::class)
 class MpvPlayer(private val context: Context, private val audioSession: Int, private val setup: MpvSetup) :
-    SimpleBasePlayer(Looper.getMainLooper()), MPVLib.EventObserver, MPVLib.LogObserver, SurfaceHolder.Callback {
+    SimpleBasePlayer(Looper.getMainLooper()), MPVLib.EventObserver, MPVLib.LogObserver {
 
     private class Entry(val uid: Any, val item: MediaItem)
 
@@ -69,6 +77,8 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
 
     /** Which load an event belongs to. Events of the file before it come late. */
     private var loaded = false
+    private var atEnd = false
+    private val waiting = AtomicInteger()
     private var ending = false
 
     @Volatile private var atMs = 0L
@@ -85,29 +95,67 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     val said = ArrayDeque<String>()
 
     private val ids = HashMap<String, Int>()
-    private val sideOf = HashMap<Int, String>()
+
+    private val hand by lazy { Handler(HandlerThread("mpv-hand").apply { start() }.looper) }
+    /** Counts the engine's lives and the films put into it, so that late news about an earlier one is recognised. */
+    @Volatile private var life = 0
+    @Volatile private var turn = 0
+    /** These belong to [hand]. */
+    private var alive = false
+    private var address = ""
+    private var inside: MediaItem? = null
+    private var paused = true
+    @Volatile private var busySince = 0L
+
+    private fun tell(say: () -> Unit) {
+        hand.post {
+            if (!alive) return@post
+            busySince = SystemClock.elapsedRealtime()
+            runCatching(say).onFailure { Log.w("SecondShow", "mpv refused", it) }
+            busySince = 0
+        }
+    }
+
+    /** Asks mpv something and brings the answer back, unless the engine has gone since. */
+    fun <T> ask(read: () -> T, then: (T) -> Unit) = tell {
+        val l = life
+        val answer = read()
+        main.post { if (up && l == life) then(answer) }
+    }
+
+    /** News from mpv's own thread. It queues behind what mpv is being told, so that everything arrives in order. */
+    private fun news(then: () -> Unit) = ask({ }) { then() }
+
+    private fun pause(on: Boolean) = tell { paused = on; MPVLib.setPropertyBoolean("pause", on) }
 
     // ---- Starting and stopping the engine
 
     private fun ensure() {
         if (up) return
-        MPVLib.create(context.applicationContext)
-        setup.before(audioSession)
-        MPVLib.init()
-        MPVLib.addObserver(this)
-        MPVLib.addLogObserver(this)
-        val f = MPVLib.MpvFormat
-        for ((name, format) in listOf(
-            "pause" to f.MPV_FORMAT_FLAG, "paused-for-cache" to f.MPV_FORMAT_FLAG, "eof-reached" to f.MPV_FORMAT_FLAG, "seekable" to f.MPV_FORMAT_FLAG,
-            "duration" to f.MPV_FORMAT_DOUBLE, "time-pos" to f.MPV_FORMAT_DOUBLE, "demuxer-cache-time" to f.MPV_FORMAT_DOUBLE, "speed" to f.MPV_FORMAT_DOUBLE,
-            "track-list/count" to f.MPV_FORMAT_INT64, "sid" to f.MPV_FORMAT_STRING, "secondary-sid" to f.MPV_FORMAT_STRING, "aid" to f.MPV_FORMAT_STRING,
-            "sub-text" to f.MPV_FORMAT_STRING, "secondary-sub-text" to f.MPV_FORMAT_STRING, "hwdec-current" to f.MPV_FORMAT_STRING,
-            "video-out-params/dw" to f.MPV_FORMAT_INT64, "video-out-params/dh" to f.MPV_FORMAT_INT64,
-        )) MPVLib.observeProperty(name, format)
         up = true
-        setup.after()
-        MPVLib.setPropertyDouble("volume", gain * 100.0)
-        holder?.let { h -> if (h.surface?.isValid == true) attach(h) }
+        life++
+        hand.post {
+            busySince = SystemClock.elapsedRealtime()
+            MPVLib.create(context.applicationContext)
+            setup.before(audioSession)
+            MPVLib.init()
+            MPVLib.addObserver(this)
+            MPVLib.addLogObserver(this)
+            val f = MPVLib.MpvFormat
+            for ((name, format) in listOf(
+                "pause" to f.MPV_FORMAT_FLAG, "paused-for-cache" to f.MPV_FORMAT_FLAG, "eof-reached" to f.MPV_FORMAT_FLAG, "seekable" to f.MPV_FORMAT_FLAG,
+                "duration" to f.MPV_FORMAT_DOUBLE, "time-pos" to f.MPV_FORMAT_DOUBLE, "demuxer-cache-time" to f.MPV_FORMAT_DOUBLE, "speed" to f.MPV_FORMAT_DOUBLE,
+                "track-list/count" to f.MPV_FORMAT_INT64, "sid" to f.MPV_FORMAT_STRING, "secondary-sid" to f.MPV_FORMAT_STRING, "aid" to f.MPV_FORMAT_STRING,
+                "sub-text" to f.MPV_FORMAT_STRING, "secondary-sub-text" to f.MPV_FORMAT_STRING, "hwdec-current" to f.MPV_FORMAT_STRING,
+                "video-out-params/dw" to f.MPV_FORMAT_INT64, "video-out-params/dh" to f.MPV_FORMAT_INT64,
+            )) MPVLib.observeProperty(name, format)
+            alive = true
+            setup.after()
+            busySince = 0
+        }
+        val v = gain * 100.0
+        tell { MPVLib.setPropertyDouble("volume", v) }
+        window?.let { if (it.h.surface?.isValid == true) attach(it.h) }
     }
 
     /** Lets go of the engine and its memory. The next film starts it again, with whatever settings hold then. */
@@ -115,18 +163,20 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         if (!up) return
         up = false
         loaded = false
-        MPVLib.removeObserver(this)
-        MPVLib.removeLogObserver(this)
-        if (attached) { MPVLib.setPropertyString("vo", "null"); MPVLib.detachSurface(); attached = false }
-        MPVLib.destroy()
-        main.removeCallbacksAndMessages(null)
+        turn++
+        hand.post {
+            if (!alive) return@post
+            letGo()
+            alive = false
+            MPVLib.removeObserver(this)
+            MPVLib.removeLogObserver(this)
+            MPVLib.destroy()
+        }
         ears(false)
     }
 
     /** Runs [change] on the running engine, or does nothing when it is off. */
-    fun live(change: () -> Unit) { if (up) runCatching(change).onFailure { Log.w("SecondShow", "mpv refused", it) } }
-
-    val running: Boolean get() = up
+    fun live(change: () -> Unit) { if (up) tell(change) }
 
     /** Settings that only count from the start of the engine. The film carries on from the same second. */
     fun restart() {
@@ -149,14 +199,17 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     private fun load(i: Int, at: Long) {
         ensure()
         index = i
+        val mine = ++turn
         trouble = null
         state = STATE_BUFFERING
         loaded = false
+        atEnd = false
         ending = false
         size = VideoSize.UNKNOWN
         tracks = Tracks.EMPTY
         ids.clear()
-        sideOf.clear()
+        subId = null
+        underId = null
         atMs = at
         waitingFor = at
         lengthMs = 0
@@ -164,21 +217,43 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         firstFrame = false
         onCues(emptyList(), emptyList())
         val item = entries[i].item
-        val address = try { url(item) } catch (e: Exception) {
-            fail(PlaybackException(e.message, e, if (e is SecurityException) PlaybackException.ERROR_CODE_IO_NO_PERMISSION else PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND))
-            return
+        val stop = !go
+        val speed = params.speed.toDouble()
+        val sound = picks.preferredAudioLanguages.joinToString(",") { three(it) }
+        val words = picks.preferredTextLanguages.joinToString(",") { three(it) }
+        val noWords = C.TRACK_TYPE_TEXT in picks.disabledTrackTypes
+        val noPicture = C.TRACK_TYPE_VIDEO in picks.disabledTrackTypes
+        tell {
+            if (mine != turn) return@tell
+            address = try { url(item) } catch (e: Exception) {
+                val code = if (e is SecurityException) PlaybackException.ERROR_CODE_IO_NO_PERMISSION else PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+                main.post { if (up && mine == turn) fail(PlaybackException(e.message, e, code)) }
+                return@tell
+            }
+            inside = item
+            paused = stop
+            MPVLib.setPropertyBoolean("pause", stop)
+            MPVLib.setPropertyDouble("speed", speed)
+            MPVLib.setPropertyString("alang", sound)
+            MPVLib.setPropertyString("slang", words)
+            MPVLib.setPropertyString("aid", "auto")
+            MPVLib.setPropertyString("sid", if (noWords) "no" else "auto")
+            MPVLib.setPropertyString("secondary-sid", "no")
+            MPVLib.setPropertyString("vid", if (noPicture) "no" else "auto")
+            setup.beforeFile(item)
+            MPVLib.command("loadfile", address, "replace", "0", "start=${at / 1000.0}")
         }
-        MPVLib.setPropertyBoolean("pause", !go)
-        MPVLib.setPropertyDouble("speed", params.speed.toDouble())
-        MPVLib.setPropertyString("alang", picks.preferredAudioLanguages.joinToString(",") { three(it) })
-        MPVLib.setPropertyString("slang", picks.preferredTextLanguages.joinToString(",") { three(it) })
-        MPVLib.setPropertyString("aid", "auto")
-        MPVLib.setPropertyString("sid", if (C.TRACK_TYPE_TEXT in picks.disabledTrackTypes) "no" else "auto")
-        MPVLib.setPropertyString("secondary-sid", "no")
-        MPVLib.setPropertyString("vid", if (C.TRACK_TYPE_VIDEO in picks.disabledTrackTypes) "no" else "auto")
-        setup.beforeFile(item)
-        MPVLib.command("loadfile", address, "replace", "0", "start=${at / 1000.0}")
+        watch(mine)
         if (go) ears(true)
+    }
+
+    /** A decoder that hangs takes mpv with it. Then at least say so. */
+    private fun watch(mine: Int) {
+        main.postDelayed({
+            if (!up || mine != turn || loaded || state != STATE_BUFFERING) return@postDelayed
+            val since = busySince
+            if (since > 0 && SystemClock.elapsedRealtime() - since > 20_000) fail(PlaybackException("mpv is stuck", null, PlaybackException.ERROR_CODE_TIMEOUT)) else watch(mine)
+        }, 5_000)
     }
 
     private fun three(l: String): String = Util.normalizeLanguageCode(l).let { two -> runCatching { java.util.Locale.forLanguageTag(two).isO3Language }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { "$two,$it" } ?: two }
@@ -192,55 +267,53 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
 
     // ---- What mpv reports. All of this arrives on mpv's own thread.
 
-    override fun eventProperty(name: String) = main.post { gone(name) }.let { }
+    override fun eventProperty(name: String) = news { gone(name) }
 
     override fun eventProperty(name: String, v: Double) {
         when (name) {
             "time-pos" -> if (waitingFor < 0) atMs = (v * 1000).toLong().coerceAtLeast(0)
             "demuxer-cache-time" -> readyMs = (v * 1000).toLong()
-            "duration" -> { lengthMs = (v * 1000).toLong(); main.post { invalidateState() } }
-            "speed" -> main.post { if (up && kotlin.math.abs(v - params.speed) > 0.001) { params = params.withSpeed(v.toFloat()); invalidateState() } }
+            "duration" -> news { if (loaded || state == STATE_BUFFERING) { lengthMs = (v * 1000).toLong(); invalidateState() } }
+            "speed" -> ask({ MPVLib.getPropertyDouble("speed") ?: v }) { now -> if (kotlin.math.abs(now - params.speed) > 0.001) { params = params.withSpeed(now.toFloat()); invalidateState() } }
         }
     }
 
     override fun eventProperty(name: String, v: Long) {
-        main.post {
-            if (!up) return@post
-            when (name) {
-                "track-list/count" -> readTracks()
-                "video-out-params/dw", "video-out-params/dh" -> readSize()
-            }
+        when (name) {
+            "track-list/count" -> readTracks()
+            "video-out-params/dw", "video-out-params/dh" -> readSize()
         }
     }
 
     override fun eventProperty(name: String, v: Boolean) {
-        main.post {
-            if (!up) return@post
-            when (name) {
-                "paused-for-cache" -> if (loaded && state != STATE_ENDED && state != STATE_IDLE) { state = if (v) STATE_BUFFERING else STATE_READY; invalidateState() }
-                "seekable" -> { seekable = v; invalidateState() }
-                "eof-reached" -> if (v && loaded) ended()
-                // A key or a script of the owner's may pause as well.
-                "pause" -> if (loaded && !ending && android.os.SystemClock.elapsedRealtime() - steppedAt > 700 && v == go && state == STATE_READY) { go = !v; why = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST; if (go) ears(true); invalidateState() }
+        when (name) {
+            "paused-for-cache" -> news { if (loaded && state != STATE_ENDED && state != STATE_IDLE) { state = if (v) STATE_BUFFERING else STATE_READY; invalidateState() } }
+            "seekable" -> news { seekable = v; invalidateState() }
+            "eof-reached" -> news { atEnd = v; if (v && loaded) ended() }
+            // A key or a script of the owner's may pause as well.
+            "pause" -> ask({ (MPVLib.getPropertyBoolean("pause") ?: paused).takeIf { it != paused } }) { now ->
+                if (now != null && loaded && !ending && SystemClock.elapsedRealtime() - steppedAt > 700 && now == go && state == STATE_READY) {
+                    go = !now
+                    why = PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST
+                    tell { paused = now }
+                    if (go) ears(true)
+                    invalidateState()
+                }
             }
         }
     }
 
     override fun eventProperty(name: String, v: String) {
-        main.post {
-            if (!up) return@post
-            when (name) {
-                "sid", "secondary-sid", "aid" -> readTracks()
-                "sub-text", "secondary-sub-text" -> readWords()
-                "hwdec-current" -> onFacts()
-            }
+        when (name) {
+            "sid", "secondary-sid", "aid" -> readTracks()
+            "sub-text", "secondary-sub-text" -> readWords()
+            "hwdec-current" -> news { onFacts() }
         }
     }
 
     override fun eventProperty(name: String, node: MPVNode) = Unit
 
     private fun gone(name: String) {
-        if (!up) return
         when (name) {
             "sub-text", "secondary-sub-text" -> readWords()
             "sid", "secondary-sid", "aid" -> readTracks()
@@ -249,12 +322,14 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
 
     override fun event(id: Int, node: MPVNode) {
         when (id) {
-            MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> main.post { if (up) opened() }
-            MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> main.post {
-                if (!up || !loaded) return@post
-                waitingFor = -1
-                atMs = ((MPVLib.getPropertyDouble("time-pos") ?: (atMs / 1000.0)) * 1000).toLong().coerceAtLeast(0)
-                if (state == STATE_BUFFERING || state == STATE_ENDED && MPVLib.getPropertyBoolean("eof-reached") != true) state = STATE_READY
+            MPVLib.MpvEvent.MPV_EVENT_FILE_LOADED -> tell { opened() }
+            MPVLib.MpvEvent.MPV_EVENT_PLAYBACK_RESTART -> ask({ MPVLib.getPropertyDouble("time-pos") to (MPVLib.getPropertyBoolean("eof-reached") == true) }) { (at, end) ->
+                if (!loaded) return@ask
+                if (waiting.get() == 0) {
+                    waitingFor = -1
+                    if (at != null) atMs = (at * 1000).toLong().coerceAtLeast(0)
+                }
+                if (state == STATE_BUFFERING || state == STATE_ENDED && !end) state = STATE_READY
                 val first = !firstFrame
                 firstFrame = true
                 readSize()
@@ -263,12 +338,13 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
                 invalidateState()
                 newFrame = false
             }
-            MPVLib.MpvEvent.MPV_EVENT_VIDEO_RECONFIG -> main.post { if (up) { readSize(); onFacts() } }
+            MPVLib.MpvEvent.MPV_EVENT_VIDEO_RECONFIG -> { readSize(); news { onFacts() } }
             MPVLib.MpvEvent.MPV_EVENT_END_FILE -> {
                 val reason = runCatching { node.get("reason")?.asString() }.getOrNull()
                 val text = runCatching { node.get("file_error")?.asString() ?: node.get("error")?.asString() }.getOrNull()
-                main.post {
-                    if (!up) return@post
+                val mine = turn
+                news {
+                    if (mine != turn) return@news
                     if (reason == "error") fail(PlaybackException(text ?: "mpv couldn't play this", null, if (text?.contains("loading") == true) PlaybackException.ERROR_CODE_IO_UNSPECIFIED else PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
                     else if (reason == "eof" && loaded) ended()
                 }
@@ -285,44 +361,63 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
 
     fun lines(): List<String> = synchronized(said) { said.toList() }
 
+    /** On [hand]: the film is open. The one that was asked for before it may still report in, so its name is checked. */
     private fun opened() {
-        loaded = true
-        ids.clear()
-        val item = entries.getOrNull(index)?.item ?: return
+        val mine = turn
+        if (MPVLib.getPropertyString("path").let { it != null && it != address }) return
+        val item = inside ?: return
         item.localConfiguration?.subtitleConfigurations?.forEach { s ->
             val path = if (s.uri.scheme == "file") s.uri.path!! else s.uri.toString()
             MPVLib.command("sub-add", path, "auto", s.label ?: "", s.language ?: "")
-            sideOf[-1 - sideOf.size] = path
         }
         for ((path, title) in setup.sounds(item)) MPVLib.command("audio-add", path, "auto", title)
-        readTracks()
-        choose()
-        readChapters()
-        onFacts()
+        val chapters = readChapters()
+        val list = readList()
+        main.post {
+            if (!up || mine != turn) return@post
+            loaded = true
+            show(list)
+            choose()
+            onChapters(chapters)
+            onFacts()
+        }
     }
 
-    private fun readChapters() {
-        val n = MPVLib.getPropertyInt("chapter-list/count") ?: 0
-        onChapters((0 until n).map { i ->
-            Chapter(MPVLib.getPropertyString("chapter-list/$i/title")?.takeIf { it.isNotBlank() } ?: "Chapter ${i + 1}", ((MPVLib.getPropertyDouble("chapter-list/$i/time") ?: 0.0) * 1000).toLong())
-        })
+    private fun readChapters(): List<Chapter> = (0 until (MPVLib.getPropertyInt("chapter-list/count") ?: 0)).map { i ->
+        Chapter(MPVLib.getPropertyString("chapter-list/$i/title")?.takeIf { it.isNotBlank() } ?: "Chapter ${i + 1}", ((MPVLib.getPropertyDouble("chapter-list/$i/time") ?: 0.0) * 1000).toLong())
     }
 
-    private fun readSize() {
+    private fun readSize() = ask({
         val w = MPVLib.getPropertyInt("video-out-params/dw") ?: MPVLib.getPropertyInt("dwidth") ?: 0
         val h = MPVLib.getPropertyInt("video-out-params/dh") ?: MPVLib.getPropertyInt("dheight") ?: 0
-        if (w <= 0 || h <= 0) return
         val turned = (MPVLib.getPropertyInt("video-out-params/rotate") ?: 0) % 180 != 0
-        val new = if (turned) VideoSize(h, w) else VideoSize(w, h)
-        if (new != size) { size = new; invalidateState() }
+        if (w <= 0 || h <= 0) null else if (turned) VideoSize(h, w) else VideoSize(w, h)
+    }) { new -> if (new != null && new != size) { size = new; invalidateState() } }
+
+    /** What mpv found in the file, and which subtitles are on. */
+    private class Found(val groups: List<Tracks.Group>, val ids: Map<String, Int>, val sub: String?, val under: String?)
+
+    private fun readTracks() = ask(::readList) { if (loaded) show(it) }
+
+    private fun show(found: Found) {
+        ids.clear()
+        ids.putAll(found.ids)
+        subId = found.sub
+        underId = found.under
+        val new = Tracks(found.groups)
+        val changed = new != tracks
+        tracks = new
+        if (changed) invalidateState()
+        onTracks()
     }
 
-    private fun readTracks() {
-        if (!loaded) return
-        ids.clear()
+    /** On [hand]. */
+    private fun readList(): Found {
         val groups = ArrayList<Tracks.Group>()
-        val n = MPVLib.getPropertyInt("track-list/count") ?: 0
-        for (i in 0 until n) {
+        val ids = HashMap<String, Int>()
+        val kinds = HashMap<String, String>()
+        val words = HashMap<String, String>()
+        for (i in 0 until (MPVLib.getPropertyInt("track-list/count") ?: 0)) {
             fun text(k: String) = MPVLib.getPropertyString("track-list/$i/$k")
             fun num(k: String) = MPVLib.getPropertyInt("track-list/$i/$k") ?: 0
             fun yes(k: String) = MPVLib.getPropertyBoolean("track-list/$i/$k") == true
@@ -333,6 +428,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             val codec = text("codec").orEmpty()
             val key = "mpv:${type}:$id" + if (from != null) ":side:$from" else ""
             ids[key] = id
+            if (type == C.TRACK_TYPE_TEXT) { kinds["$id"] = codec; words["$id"] = key }
             var flags = 0
             if (yes("default")) flags = flags or C.SELECTION_FLAG_DEFAULT
             if (yes("forced")) flags = flags or C.SELECTION_FLAG_FORCED
@@ -343,47 +439,42 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
                 .setSelectionFlags(flags).build()
             groups += Tracks.Group(TrackGroup(key, format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(yes("selected")))
         }
-        val new = Tracks(groups)
-        val changed = new != tracks
-        tracks = new
-        ownWords()
-        if (changed) invalidateState()
+        val sid = MPVLib.getPropertyString("sid")
+        val second = MPVLib.getPropertyString("secondary-sid")
+        // Styled and picture subtitles are mpv's to show. Plain words are drawn by the app, the same way for both engines.
+        val was = painted to paintedSecond
+        painted = kinds[sid]?.let { it in styled && !setup.plainWords || it in pictures } == true
+        paintedSecond = kinds[second]?.let { it in pictures } == true
+        if (!shown || was != painted to paintedSecond) {
+            shown = true
+            MPVLib.setPropertyBoolean("sub-visibility", painted)
+            MPVLib.setPropertyBoolean("secondary-sub-visibility", paintedSecond)
+        }
+        readWords()
+        return Found(groups, ids, words[sid], words[second])
     }
 
-    /** Which subtitles mpv shows itself: styled and picture ones. Plain words are drawn by the app, the same way for both engines. */
+    /** These three belong to [hand]. */
     private var painted = false
     private var paintedSecond = false
-    private fun kind(sid: String?): String? {
-        val id = sid?.toIntOrNull() ?: return null
-        val n = MPVLib.getPropertyInt("track-list/count") ?: 0
-        for (i in 0 until n) if (MPVLib.getPropertyString("track-list/$i/type") == "sub" && MPVLib.getPropertyInt("track-list/$i/id") == id) return MPVLib.getPropertyString("track-list/$i/codec")
-        return null
-    }
+    private var shown = false
 
-    fun plain() = live { if (loaded) ownWords() }
+    fun plain() = readTracks()
 
-    private fun ownWords() {
-        painted = kind(MPVLib.getPropertyString("sid"))?.let { it in styled && !setup.plainWords || it in pictures } == true
-        paintedSecond = kind(MPVLib.getPropertyString("secondary-sid"))?.let { it in pictures } == true
-        MPVLib.setPropertyBoolean("sub-visibility", painted)
-        MPVLib.setPropertyBoolean("secondary-sub-visibility", paintedSecond)
-        readWords()
-    }
-
-    private fun readWords() {
+    private fun readWords() = ask({
         fun cues(property: String, skip: Boolean): List<Cue> {
             if (skip) return emptyList()
             val t = MPVLib.getPropertyString(property)?.trim().orEmpty()
             return if (t.isEmpty()) emptyList() else listOf(Cue.Builder().setText(t).build())
         }
-        onCues(cues("sub-text", painted), cues("secondary-sub-text", paintedSecond))
-    }
+        cues("sub-text", painted) to cues("secondary-sub-text", paintedSecond)
+    }) { (a, b) -> if (loaded) onCues(a, b) }
 
     private fun ended() {
         if (state == STATE_ENDED || ending) return
         if (lengthMs > 0) atMs = lengthMs
         when {
-            repeat == REPEAT_MODE_ONE -> { waitingFor = 0; atMs = 0; MPVLib.command("seek", "0", "absolute"); MPVLib.setPropertyBoolean("pause", !go) }
+            repeat == REPEAT_MODE_ONE -> { waitingFor = 0; atMs = 0; tell { MPVLib.command("seek", "0", "absolute") }; pause(!go) }
             pauseAtEnd && index < entries.size - 1 -> { go = false; why = PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM; ears(false); invalidateState() }
             index < entries.size - 1 || repeat == REPEAT_MODE_ALL && entries.isNotEmpty() -> {
                 ending = true
@@ -439,7 +530,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         if (!on) ears(false)
         if (up) {
             // At the last frame there is nothing left to play. Going on means the next film.
-            if (on && loaded && MPVLib.getPropertyBoolean("eof-reached") == true && index < entries.size - 1 && state == STATE_READY) { load(index + 1, 0) } else MPVLib.setPropertyBoolean("pause", !on)
+            if (on && loaded && atEnd && index < entries.size - 1 && state == STATE_READY) load(index + 1, 0) else pause(!on)
         }
         return done
     }
@@ -450,7 +541,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     }
 
     override fun handleStop(): ListenableFuture<*> {
-        if (up) MPVLib.command("stop")
+        halt()
         loaded = false
         state = STATE_IDLE
         trouble = null
@@ -458,6 +549,8 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         onCues(emptyList(), emptyList())
         return done
     }
+
+    private fun halt() { turn++; live { MPVLib.command("stop") } }
 
     override fun handleRelease(): ListenableFuture<*> { shut(); return done }
 
@@ -470,7 +563,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         tracks = Tracks.EMPTY
         size = VideoSize.UNKNOWN
         loaded = false
-        if (items.isEmpty()) { if (up) MPVLib.command("stop"); state = STATE_IDLE } else if (was != STATE_IDLE) load(index, atMs)
+        if (items.isEmpty()) { halt(); state = STATE_IDLE } else if (was != STATE_IDLE) load(index, atMs)
         return done
     }
 
@@ -485,7 +578,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         entries = entries.toMutableList().apply { subList(from, to).clear() }
         if (index >= to) index -= to - from else if (current) {
             index = from.coerceAtMost((entries.size - 1).coerceAtLeast(0))
-            if (entries.isEmpty()) { if (up) MPVLib.command("stop"); state = STATE_IDLE } else if (state != STATE_IDLE) load(index, 0)
+            if (entries.isEmpty()) { halt(); state = STATE_IDLE } else if (state != STATE_IDLE) load(index, 0)
         }
         return done
     }
@@ -515,21 +608,29 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         atMs = to
         waitingFor = to
         if (state == STATE_ENDED) state = STATE_BUFFERING
-        MPVLib.command("seek", (to / 1000.0).toString(), if (setup.exactSeek && !rough) "absolute+exact" else "absolute+keyframes")
-        MPVLib.setPropertyBoolean("pause", !go)
+        // A finger asks for places faster than mpv can go there. Only the newest one counts.
+        waiting.incrementAndGet()
+        val stop = !go
+        tell {
+            if (waiting.decrementAndGet() > 0) return@tell
+            MPVLib.command("seek", (to / 1000.0).toString(), if (setup.exactSeek && !rough) "absolute+exact" else "absolute+keyframes")
+            paused = stop
+            MPVLib.setPropertyBoolean("pause", stop)
+        }
         return done
     }
 
     private var steppedAt = 0L
 
     /** mpv lets go and stops again for each frame. That isn't the film being played. */
-    fun step(forward: Boolean) = live {
-        steppedAt = android.os.SystemClock.elapsedRealtime()
-        MPVLib.command(if (forward) "frame-step" else "frame-back-step")
+    fun step(forward: Boolean) {
+        if (!up) return
+        steppedAt = SystemClock.elapsedRealtime()
+        tell { MPVLib.command(if (forward) "frame-step" else "frame-back-step") }
     }
 
     /** While a finger drags along the film, near enough is good enough, and much faster. */
-    var rough = false
+    @Volatile var rough = false
 
     override fun handleSetPlaybackParameters(p: PlaybackParameters): ListenableFuture<*> {
         params = p
@@ -553,71 +654,98 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     }
 
     private fun choose() {
-        for ((type, property) in listOf(C.TRACK_TYPE_AUDIO to "aid", C.TRACK_TYPE_TEXT to "sid", C.TRACK_TYPE_VIDEO to "vid")) {
-            val off = type in picks.disabledTrackTypes
+        val wants = listOf(C.TRACK_TYPE_AUDIO to "aid", C.TRACK_TYPE_TEXT to "sid", C.TRACK_TYPE_VIDEO to "vid").mapNotNull { (type, property) ->
             val over = picks.overrides.values.firstOrNull { it.type == type }?.takeIf { it.trackIndices.isNotEmpty() }
-            val want = when {
-                off -> "no"
-                over != null -> ids[over.mediaTrackGroup.getFormat(0).id]?.toString() ?: continue
-                else -> if (MPVLib.getPropertyString(property) == "no") "auto" else continue
+            when {
+                type in picks.disabledTrackTypes -> property to "no"
+                over != null -> ids[over.mediaTrackGroup.getFormat(0).id]?.let { property to "$it" }
+                else -> property to null
             }
-            if (MPVLib.getPropertyString(property) != want) MPVLib.setPropertyString(property, want)
         }
-        if (C.TRACK_TYPE_VIDEO in picks.disabledTrackTypes) { size = VideoSize.UNKNOWN }
+        if (C.TRACK_TYPE_VIDEO in picks.disabledTrackTypes) size = VideoSize.UNKNOWN
+        tell {
+            for ((property, want) in wants) {
+                val now = MPVLib.getPropertyString(property)
+                val to = want ?: if (now == "no") "auto" else continue
+                if (now != to) MPVLib.setPropertyString(property, to)
+            }
+        }
         readTracks()
     }
 
     /** The second subtitle, or none. */
-    fun second(id: String?) = live {
-        MPVLib.setPropertyString("secondary-sid", id?.let { ids[it] }?.toString() ?: "no")
-        ownWords()
+    fun second(id: String?) {
+        val n = id?.let { ids[it] }?.toString() ?: "no"
+        live { MPVLib.setPropertyString("secondary-sid", n) }
+        if (up) readTracks()
     }
 
-    fun secondId(): String? = if (!up || !loaded) null else MPVLib.getPropertyString("secondary-sid")?.toIntOrNull()?.let { n -> ids.entries.firstOrNull { it.value == n && it.key.startsWith("mpv:${C.TRACK_TYPE_TEXT}:") }?.key }
+    private var subId: String? = null
+    private var underId: String? = null
+    fun secondId(): String? = underId
+
+    /** Called when the tracks or the choice among them changed, also when Android's own idea of them didn't. */
+    var onTracks: () -> Unit = {}
 
     // ---- The screen
 
-    private var holder: SurfaceHolder? = null
-    private var attached = false
+    private var window: Window? = null
+    private val windows = HashMap<SurfaceHolder, Window>()
+    /** Belongs to [hand]. */
+    private var attached: SurfaceHolder? = null
+
+    /** Follows one surface until Android takes it away. mpv has to let go of it before that. */
+    private inner class Window(val h: SurfaceHolder) : SurfaceHolder.Callback {
+        override fun surfaceCreated(h: SurfaceHolder) { if (up && window === this) attach(h) }
+        override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { live { if (attached === h) MPVLib.setPropertyString("android-surface-size", "${w}x$height") } }
+        override fun surfaceDestroyed(h: SurfaceHolder) {
+            val gone = CountDownLatch(1)
+            hand.post { if (alive && attached === h) letGo(); gone.countDown() }
+            // Not for ever: a hung decoder mustn't take the app with it.
+            if (!gone.await(1500, TimeUnit.MILLISECONDS)) Log.w("SecondShow", "mpv didn't let go of the screen in time")
+            if (window !== this) { h.removeCallback(this); windows -= h }
+        }
+    }
 
     override fun handleSetVideoOutput(output: Any): ListenableFuture<*> {
         val h = when (output) { is SurfaceView -> output.holder; is SurfaceHolder -> output; else -> return done }
-        if (h === holder) return done
-        holder?.removeCallback(this)
-        holder = h
-        h.addCallback(this)
+        if (h === window?.h) return done
+        val w = windows.getOrPut(h) { Window(h).also(h::addCallback) }
+        window = w
         if (up && h.surface?.isValid == true) attach(h)
         return done
     }
 
     override fun handleClearVideoOutput(output: Any?): ListenableFuture<*> {
-        holder?.removeCallback(this)
-        holder = null
-        detach()
+        val h = window?.h ?: return done
+        window = null
+        live { if (attached === h) letGo() }
         return done
     }
 
     private fun attach(h: SurfaceHolder) {
-        if (attached) return
-        MPVLib.attachSurface(h.surface)
-        attached = true
+        val surface = h.surface
         val r = h.surfaceFrame
-        MPVLib.setPropertyString("android-surface-size", "${r.width()}x${r.height()}")
-        MPVLib.setOptionString("force-window", "yes")
-        MPVLib.setPropertyString("vo", setup.vo)
+        val across = "${r.width()}x${r.height()}"
+        tell {
+            if (attached === h || !surface.isValid) return@tell
+            letGo()
+            MPVLib.attachSurface(surface)
+            attached = h
+            MPVLib.setPropertyString("android-surface-size", across)
+            MPVLib.setOptionString("force-window", "yes")
+            MPVLib.setPropertyString("vo", setup.vo)
+        }
     }
 
-    private fun detach() {
-        if (!attached || !up) return
+    /** On [hand]. */
+    private fun letGo() {
+        if (attached == null) return
+        attached = null
         MPVLib.setPropertyString("vo", "null")
         MPVLib.setPropertyString("force-window", "no")
         MPVLib.detachSurface()
-        attached = false
     }
-
-    override fun surfaceCreated(h: SurfaceHolder) { if (up) attach(h) }
-    override fun surfaceChanged(h: SurfaceHolder, format: Int, w: Int, height: Int) { if (attached) MPVLib.setPropertyString("android-surface-size", "${w}x$height") }
-    override fun surfaceDestroyed(h: SurfaceHolder) = detach()
 
     // ---- Manners: sharing the sound with other apps, and keeping the phone from dozing off
 
@@ -629,13 +757,14 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
                 resume = change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
                 go = false
                 why = PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
-                live { MPVLib.setPropertyBoolean("pause", true) }
+                pause(true)
                 invalidateState()
             }
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> live { MPVLib.setPropertyDouble("volume", gain * 25.0) }
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> { val v = gain * 25.0; live { MPVLib.setPropertyDouble("volume", v) } }
             AudioManager.AUDIOFOCUS_GAIN -> {
-                live { MPVLib.setPropertyDouble("volume", gain * 100.0) }
-                if (resume) { resume = false; go = true; live { MPVLib.setPropertyBoolean("pause", false) }; invalidateState() }
+                val v = gain * 100.0
+                live { MPVLib.setPropertyDouble("volume", v) }
+                if (resume) { resume = false; go = true; pause(false); invalidateState() }
             }
         }
     }
@@ -645,7 +774,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     private val awake = context.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "secondshow:mpv").apply { setReferenceCounted(false) }
     private val unplugged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (go) { go = false; why = PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY; live { MPVLib.setPropertyBoolean("pause", true) }; ears(false); invalidateState() }
+            if (go) { go = false; why = PLAY_WHEN_READY_CHANGE_REASON_AUDIO_BECOMING_NOISY; pause(true); ears(false); invalidateState() }
         }
     }
     private var listening = false

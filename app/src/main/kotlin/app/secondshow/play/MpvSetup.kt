@@ -28,9 +28,9 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
     val exactSeek: Boolean get() = prefs.exactSeek.value
 
     /** Mirrored and upside down belong to the film on screen, so they aren't kept. */
-    var mirrored = false
-    var upsideDown = false
-    var headers: Map<String, String> = emptyMap()
+    @Volatile var mirrored = false
+    @Volatile var upsideDown = false
+    @Volatile var headers: Map<String, String> = emptyMap()
     var soundsFor: (String) -> List<Pair<String, String>> = { emptyList() }
 
     /** Things mpv must know before it starts. mpv.conf is read after these, so its owner has the last word. */
@@ -83,7 +83,7 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
 
     /** Things that need the running engine. */
     fun after() { onStart() }
-    var onStart: () -> Unit = {}
+    @Volatile var onStart: () -> Unit = {}
 
     fun beforeFile(item: MediaItem) {
         val uri = item.localConfiguration!!.uri
@@ -132,7 +132,7 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
         shading = list.size
     }
 
-    var shading = 0
+    @Volatile var shading = 0
         private set
 
     private fun shader(name: String): File = File(shaders.apply { mkdirs() }, name).also { unpack("shaders/$name", it) }
@@ -146,13 +146,14 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
 
     /**
      * Frames can go from the chip to mpv directly, but then their colours are already mixed. Anything that works on
-     * colours needs them as the film has them, so those frames are copied.
+     * colours needs them as the film has them, so those frames are copied. So are Anime4K's: changing the way in the middle
+     * of a film would start the decoder again, and some hang on that.
      */
-    var hdr = false
+    @Volatile var hdr = false
     private fun chip(): String = when (prefs.decoding.value) {
         Decoding.Software -> "no"
         Decoding.Copied -> "mediacodec-copy,no"
-        Decoding.Direct -> if (hdr || tinted || prefs.deband.value == Deband.Quick || prefs.plainColour.value) "mediacodec-copy,no" else "mediacodec,mediacodec-copy,no"
+        Decoding.Direct -> if (hdr || busy) "mediacodec-copy,no" else "mediacodec,mediacodec-copy,no"
     }
     private var chipNow = ""
     fun chooseChip() { val c = chip(); if (c != chipNow) { chipNow = c; MPVLib.setPropertyString("hwdec", c) } }

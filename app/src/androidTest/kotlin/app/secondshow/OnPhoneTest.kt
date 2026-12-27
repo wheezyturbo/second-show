@@ -45,6 +45,9 @@ import org.junit.runners.MethodSorters
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class OnPhoneTest {
+    /** One test that hangs mustn't keep the rest from running. */
+    @get:org.junit.Rule val limit: org.junit.rules.Timeout = org.junit.rules.Timeout.seconds(300)
+
     private val inst = InstrumentationRegistry.getInstrumentation()
     private val app = inst.targetContext.applicationContext as App
     private val phone = UiDevice.getInstance(inst)
