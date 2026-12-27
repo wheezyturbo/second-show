@@ -1,0 +1,26 @@
+12-27 05:17:53.767  3395  3415 I SecondShow: Library: 29 videos in 97 ms
+12-27 05:17:53.811  3395  3415 I SecondShow: Library: 29 videos in 5 ms
+12-27 05:17:56.620  3468  3491 I SecondShow: Library: 29 videos in 82 ms
+12-27 05:17:56.635  3468  3491 I SecondShow: Library: 29 videos in 2 ms
+12-27 05:17:59.180  3524  3543 I SecondShow: Library: 29 videos in 39 ms
+12-27 05:17:59.320  3524  3543 I SecondShow: Library: 29 videos in 44 ms
+12-27 05:18:00.448  3558  3558 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:00.462  3558  3558 I AndroidRuntime: Using default boot image
+12-27 05:18:00.462  3558  3558 I AndroidRuntime: Leaving lock profiling enabled
+12-27 05:18:00.630  3558  3558 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:00.653  3558  3558 D AndroidRuntime: Shutting down VM
+12-27 05:18:07.601  3650  3650 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:07.607  3650  3650 I AndroidRuntime: Using default boot image
+12-27 05:18:07.607  3650  3650 I AndroidRuntime: Leaving lock profiling enabled
+12-27 05:18:07.691  3650  3650 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:07.701  3650  3650 D AndroidRuntime: Shutting down VM
+12-27 05:18:14.597  3702  3702 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:14.603  3702  3702 I AndroidRuntime: Using default boot image
+12-27 05:18:14.603  3702  3702 I AndroidRuntime: Leaving lock profiling enabled
+12-27 05:18:14.714  3702  3702 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:14.741  3702  3702 D AndroidRuntime: Shutting down VM
+12-27 05:18:21.286  3742  3742 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:21.288  3742  3742 I AndroidRuntime: Using default boot image
+12-27 05:18:21.288  3742  3742 I AndroidRuntime: Leaving lock profiling enabled
+12-27 05:18:21.374  3742  3742 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:21.391  3742  3742 D AndroidRuntime: Shutting down VM

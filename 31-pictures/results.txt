@@ -1,0 +1,77 @@
+av1-10bit-opus.mkv               OwnSoftware    2704 ms  AV1 1280x720 SDR  ffmpegLavc63.1.101-libdav1d  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 1011 ms, at 9226
+av1-hdr10.mp4                    PhoneSoftware  1900 ms  AV1 1280x720 HDR10  c2.android.av1.decoder  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 3591 ms, at 9538
+h264-1080p60.mp4                 Chip           2069 ms  H.264 1920x1080 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 1351 ms, at 9298
+h264-10bit-flac.mkv              OwnSoftware    1234 ms  H.264 1280x720 SDR  ffmpegLavc63.1.101-h264  sound: FLAC mono 48.0 kHz by c2.android.flac.decoder
+    jump to 9 s took 1699 ms, at 9226
+h264-aac.mp4                     Chip           1603 ms  H.264 1280x720 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 4000 ms, at 9262
+h264-truehd.mkv                  Chip           1453 ms  H.264 640x360 SDR  c2.goldfish.h264.decoder  sound: TrueHD mono 48.0 kHz by ffmpegLavc63.1.101-truehd
+    jump to 9 s took 1245 ms, at 9386
+hevc-10bit-dts.mkv               OwnSoftware     977 ms  HEVC 1280x720 SDR  ffmpegLavc63.1.101-hevc  sound: DTS mono 48.0 kHz by ffmpegLavc63.1.101-dca
+    jump to 9 s took 1956 ms, at 9139
+hevc-hdr10-eac3.mkv              OwnSoftware     622 ms  HEVC 1280x720 HDR10  ffmpegLavc63.1.101-hevc  sound: Dolby Digital Plus mono 48.0 kHz by ffmpegLavc63.1.101-eac3
+    jump to 9 s took 2091 ms, at 9212
+hevc-hlg.mp4                     OwnSoftware     922 ms  HEVC 1280x720 HLG HDR  ffmpegLavc63.1.101-hevc  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 2171 ms, at 9204
+mjpeg-pcm.avi                    Mpv            4036 ms  MJPEG 640x360 SDR  FFmpeg  sound: PCM mono 48.0 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 5 ms, at 9000
+mpeg2-ac3.mpg                    OwnSoftware     646 ms  MPEG-2 720x576 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3  read by FFmpeg
+    jump to 9 s took 316 ms, at 9206
+mpeg2-ac3.ts                     OwnSoftware     603 ms  MPEG-2 1280x720 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 684 ms, at 9281
+prores.mov                       Mpv            1135 ms  PRORES 640x360 SDR  FFmpeg  sound: PCM mono 48.0 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 20 ms, at 9000
+sorenson.flv                     Mpv            1141 ms  SORENSON H.263 640x360 SDR  FFmpeg  sound: MP3 mono 44.1 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 7 ms, at 9000
+tall.mp4                         Chip           1464 ms  H.264 360x640 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 2821 ms, at 9202
+theora-vorbis.ogv                Mpv            3108 ms  THEORA 640x360 SDR  FFmpeg  sound: Vorbis mono 48.0 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 12 ms, at 9000
+two-audio-subs-chapters.mkv      Chip            953 ms  H.264 640x360 SDR  c2.goldfish.h264.decoder  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 828 ms, at 9319
+vp9-opus.webm                    Chip           1424 ms  VP9 1280x720 SDR  c2.goldfish.vp9.decoder  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 2896 ms, at 9253
+wmv1-wma.asf                     Mpv             710 ms  WMV 7 640x360 SDR  FFmpeg  sound: WMA mono 48.0 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 9 ms, at 9000
+wmv2-wma.wmv                     Mpv             492 ms  WMV 8 640x360 SDR  FFmpeg  sound: WMA mono 48.0 kHz by audiotrack  read by FFmpeg
+    jump to 9 s took 6 ms, at 9000
+xvid-mp3.avi                     PhoneSoftware  1674 ms  MPEG-4 640x360 SDR  c2.android.mpeg4.decoder  sound: MP3 mono 48.0 kHz by c2.android.mp3.decoder
+    jump to 9 s took 827 ms, at 9115
+half-a-film.mkv          first picture 1407 ms, at 2000 ms, reader FFmpeg, trouble: null
+no-index.mp4             first picture 1158 ms, at 0 ms, reader FFmpeg, trouble: This file is damaged, or it isn't a video.
+not-a-film.mkv           first picture 2642 ms, at 0 ms, reader FFmpeg, trouble: This file is damaged, or it isn't a video.
+really-an-mkv.mp4        first picture 980 ms, at 2055 ms, reader Android, trouble: null
+scratched.mkv            first picture 443 ms, at 940 ms, reader FFmpeg, trouble: null
+audio [Track(id=0.0.ml., label=Malayalam, detail=AAC  ·  mono, selected=false, second=false), Track(id=1.0.en.Director's commentary, label=English, detail=Director's commentary  ·  Dolby Digital  ·  mono, selected=true, second=false)]
+subtitles [Track(id=0.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=false), Track(id=1.0.en., label=English, detail=, selected=false, second=false)]
+chapters [Chapter(title=Opening, startMs=0), Chapter(title=The letter, startMs=4000), Chapter(title=Home, startMs=9000)]
+beside Some.Show.S01E01.720p.WEB.x264-GRP.mkv in -885207113: [Sidecar(uri=content://media/external/file/25, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+hold: true, then 1.0
+anime4k: Facts(way=Mpv, decoder=mediacodec-copy, width=1280, height=720, rate=24.0, codec=H.264, hdr=null, audio=AAC mono 48.0 kHz, audioDecoder=audiotrack, firstFrameMs=4600, ffmpegReader=true), shaders 6, lit 80%
+  mpv: [lavf] avformat_open_input() failed
+  mpv: [lavf] avformat_open_input() failed
+  mpv: [cplayer] Failed to recognize file format.
+  mpv: [ffmpeg/demuxer] matroska,webm: EBML header parsing failed
+  mpv: [cplayer] Failed to recognize file format.
+two at once on Auto: Chip first [First line, in plain words] second [picture] tracks [Track(id=0.0.en., label=English, detail=, selected=true, second=false), Track(id=1.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=true)]
+two at once on Mpv: Mpv first [First line, in plain words] second [TILTED SIGN
+Styled words] tracks [Track(id=0.0.en., label=English, detail=, selected=true, second=false), Track(id=1.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=true)]
+Samba: [films/]
+  beside it: [Sidecar(uri=net://smb/films/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: Chip first picture 2498 ms, jump 2453 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 940 ms, jump 1021 ms, subtitles [], trouble null
+FTP: [Some Show/, h264-aac.mp4 4580487, hevc-hdr10-eac3.mkv 3031223, wmv2-wma.wmv 4855383]
+  beside it: [Sidecar(uri=net://ftp/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: Chip first picture 1495 ms, jump 1507 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 543 ms, jump 999 ms, subtitles [], trouble null
+WebDAV: [Some Show/, h264-aac.mp4 4580487, hevc-hdr10-eac3.mkv 3031223, wmv2-wma.wmv 4855383]
+  beside it: [Sidecar(uri=net://dav/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: Chip first picture 1240 ms, jump 1483 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 650 ms, jump 996 ms, subtitles [], trouble null
+wrong password: app.secondshow.net.NotAllowed: The name or password isn't right.
+renamed: true, beside it [Sidecar(uri=content://media/external/file/27, name=Renamed Film.fr.srt)]
+frame steps from 1490
+details: [(File, [(Name, hevc-hdr10-eac3.mkv), (Folder, Formats), (Place, Movies/Formats), (Size, 2 MB), (Length, 15 s), (Added, Dec 27, 2026 5:18 AM)]), (Container, [(Kind, Matroska / WebM), (All together, 1.6 Mb/s)]), (Picture, [(Codec, H.265 / HEVC (High Efficiency Video Coding)), (Size, 1280×720, HDR), (Frames, 24.000 a second)]), (Sound, [(Codec, ATSC A/52B (AC-3, E-AC-3)), (Channels, mono), (Sampled at, 48.0 kHz), (Rate, 96 kb/s)])]

@@ -1,0 +1,53 @@
+Added user tester.
+[global]
+server min protocol = SMB2
+map to guest = never
+log level = 1
+[films]
+path = /srv/films
+read only = yes
+valid users = tester
+.+..+...+...+.+...+........+...+......+.........+......+.+..+..........+.....+.+.....+....+.....+......+....+..+.+.........+.....+++++++++++++++++++++++++++++++++++++++*........+.+........+....+...+..+.......+........+.+......+......+........+......+....+.....+.+.....+...+.......+.....+.+........+.....................+++++++++++++++++++++++++++++++++++++++*....+......+..+.......+.....................+............+......++++++
+............+..+...+............+.+......+......+.....+++++++++++++++++++++++++++++++++++++++*........+.....+++++++++++++++++++++++++++++++++++++++*..........+.....+...+....+...+..............+....+..+....+...........+....+........+.+..+.........+.+..+.+.....+..........+..+....+.....+................+.....+.............+.........+..+.............+...+..+......+.......+..............+.+..+.+.....+.+...+............+.........+..+.......+............+.....+....+..............+.+......+...+............+........+......+....+...+..+............+...................+......+.....+..........+...+............+...+.....+......+.........+.+....................+......+...............+.+..+.+.........+..+....+..+...+.+.........+..+...+.+.....+.........+.........+.+..+....+........+...+...+....+...+...............+..+.+...........+...+.............+...+..+...+.+......+..+.............+...+......+...+..+......+....+.....+.........+......+.+.........+...+......+..+...+.........+...+.......+...+...............+............+...............+..+....+...........+......+....+...+..+..........+.........+............+..+.+.....+............++++++
+-----
+<5>NOTICE: Config file "/home/runner/.config/rclone/rclone.conf" not found - using defaults
+<5>NOTICE: Local file system at /srv/films: WebDav Server started on http://0.0.0.0:8080/
+<5>NOTICE: Config file "/home/runner/.config/rclone/rclone.conf" not found - using defaults
+<5>NOTICE: Local file system at /srv/films: WebDav Server started on https://0.0.0.0:8443/
+[I 2026-12-27 05:29:18] concurrency model: async
+[I 2026-12-27 05:29:18] masquerade (NAT) address: 10.0.2.2
+[I 2026-12-27 05:29:18] passive ports: 30000->30050
+[I 2026-12-27 05:29:18] >>> starting FTP server on 0.0.0.0:2121, pid=6320 <<<
+[I 2026-12-27 05:33:59] 127.0.0.1:32774-[] FTP session opened (connect)
+[I 2026-12-27 05:33:59] 127.0.0.1:32774-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:33:59] 127.0.0.1:32784-[] FTP session opened (connect)
+[I 2026-12-27 05:33:59] 127.0.0.1:32786-[] FTP session opened (connect)
+[I 2026-12-27 05:33:59] 127.0.0.1:32784-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:33:59] 127.0.0.1:32786-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:00] 127.0.0.1:32784-[tester] RETR /srv/films/Some Show/Some.Show.S01E01.720p.WEB.x264-GRP.mkv completed=0 bytes=2031616 seconds=0.304
+[I 2026-12-27 05:34:00] 127.0.0.1:32784-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:00] 127.0.0.1:32788-[] FTP session opened (connect)
+[I 2026-12-27 05:34:00] 127.0.0.1:32788-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:00] 127.0.0.1:32786-[tester] RETR /srv/films/Some Show/Some.Show.S01E01.720p.WEB.x264-GRP.mkv completed=0 bytes=2097152 seconds=0.381
+[I 2026-12-27 05:34:00] 127.0.0.1:32786-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:00] 127.0.0.1:32788-[tester] RETR /srv/films/Some Show/Some.Show.S01E01.720p.WEB.x264-GRP.mkv completed=1 bytes=57686 seconds=0.008
+[I 2026-12-27 05:34:00] 127.0.0.1:32788-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:00] 127.0.0.1:32796-[] FTP session opened (connect)
+[I 2026-12-27 05:34:00] 127.0.0.1:32796-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:04] 127.0.0.1:32796-[tester] RETR /srv/films/Some Show/Some.Show.S01E01.720p.WEB.x264-GRP.mkv completed=0 bytes=6815744 seconds=3.759
+[I 2026-12-27 05:34:04] 127.0.0.1:32796-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:04] 127.0.0.1:32812-[] FTP session opened (connect)
+[I 2026-12-27 05:34:04] 127.0.0.1:32812-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:05] 127.0.0.1:32812-[tester] RETR /srv/films/Some Show/Some.Show.S01E01.720p.WEB.x264-GRP.mkv completed=0 bytes=3932160 seconds=1.428
+[I 2026-12-27 05:34:05] 127.0.0.1:32812-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:05] 127.0.0.1:33942-[] FTP session opened (connect)
+[I 2026-12-27 05:34:05] 127.0.0.1:33942-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:05] 127.0.0.1:33958-[] FTP session opened (connect)
+[I 2026-12-27 05:34:05] 127.0.0.1:33958-[tester] USER 'tester' logged in.
+[I 2026-12-27 05:34:06] 127.0.0.1:33942-[tester] RETR /srv/films/wmv2-wma.wmv completed=0 bytes=2555904 seconds=0.818
+[I 2026-12-27 05:34:06] 127.0.0.1:33942-[tester] FTP session closed (disconnect).
+[I 2026-12-27 05:34:08] 127.0.0.1:33958-[tester] RETR /srv/films/wmv2-wma.wmv completed=1 bytes=4855383 seconds=2.558
+[I 2026-12-27 05:34:10] 127.0.0.1:33958-[tester] FTP session closed (disconnect).
+http: TLS handshake error from 127.0.0.1:46658: remote error: tls: unknown certificate
+http: TLS handshake error from 127.0.0.1:46670: remote error: tls: unknown certificate
+[I 2026-12-27 05:34:54] 127.0.0.1:32774-[tester] FTP session closed (disconnect).

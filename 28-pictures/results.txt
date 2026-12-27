@@ -1,0 +1,55 @@
+h264-1080p60.mp4                 OwnSoftware    6288 ms  H.264 1920x1080 SDR  ffmpegLavc63.1.101-h264  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 1412 ms, at 9082
+h264-10bit-flac.mkv              OwnSoftware    1268 ms  H.264 1280x720 SDR  ffmpegLavc63.1.101-h264  sound: FLAC mono 48.0 kHz by OMX.google.flac.decoder
+    jump to 9 s took 2276 ms, at 9297
+h264-aac.mp4                     PhoneSoftware  1577 ms  H.264 1280x720 SDR  OMX.google.h264.decoder  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 3570 ms, at 9023
+h264-truehd.mkv                  PhoneSoftware  1779 ms  H.264 640x360 SDR  OMX.google.h264.decoder  sound: TrueHD mono 48.0 kHz by ffmpegLavc63.1.101-truehd
+    jump to 9 s took 1015 ms, at 9249
+hevc-10bit-dts.mkv               OwnSoftware    1188 ms  HEVC 1280x720 SDR  ffmpegLavc63.1.101-hevc  sound: DTS mono 48.0 kHz by ffmpegLavc63.1.101-dca
+    jump to 9 s took 3342 ms, at 9297
+hevc-hdr10-eac3.mkv              OwnSoftware    1175 ms  HEVC 1280x720 HDR10  ffmpegLavc63.1.101-hevc  sound: Dolby Digital Plus mono 48.0 kHz by ffmpegLavc63.1.101-eac3
+    jump to 9 s took 2835 ms, at 9217
+hevc-hlg.mp4                     OwnSoftware    1570 ms  HEVC 1280x720 HLG HDR  ffmpegLavc63.1.101-hevc  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 2925 ms, at 9204
+mpeg2-ac3.ts                     OwnSoftware    1436 ms  MPEG-2 1280x720 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 522 ms, at 9270
+tall.mp4                         PhoneSoftware  1696 ms  H.264 360x640 SDR  OMX.google.h264.decoder  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 2753 ms, at 9186
+two-audio-subs-chapters.mkv      PhoneSoftware  1816 ms  H.264 640x360 SDR  OMX.google.h264.decoder  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 1499 ms, at 9218
+vp9-opus.webm                    PhoneSoftware  1504 ms  VP9 1280x720 SDR  OMX.google.vp9.decoder  sound: Opus mono 48.0 kHz by OMX.google.opus.decoder
+    jump to 9 s took 1804 ms, at 9061
+half-a-film.mkv          first picture 2802 ms, at 2080 ms, reader FFmpeg, trouble: null
+no-index.mp4             first picture 3485 ms, at 0 ms, reader FFmpeg, trouble: This file is damaged, or it isn't a video.
+really-an-mkv.mp4        first picture 1085 ms, at 1474 ms, reader Android, trouble: null
+scratched.mkv            first picture 812 ms, at 2150 ms, reader Android, trouble: null
+audio [Track(id=0.0.ml., label=Malayalam, detail=AAC  ·  mono, selected=false, second=false), Track(id=1.0.en.Director's commentary, label=English, detail=Director's commentary  ·  Dolby Digital  ·  mono, selected=true, second=false)]
+subtitles [Track(id=0.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=false), Track(id=1.0.en., label=English, detail=, selected=false, second=false)]
+chapters [Chapter(title=Opening, startMs=0), Chapter(title=The letter, startMs=4000), Chapter(title=Home, startMs=9000)]
+beside Some.Show.S01E01.720p.WEB.x264-GRP.mkv in -885207113: [Sidecar(uri=file:///storage/emulated/0/Movies/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+hold: true, then 1.0
+Subtitles key went away
+no key for Sound
+More key went away
+anime4k: Facts(way=Mpv, decoder=FFmpeg, width=1280, height=720, rate=24.0, codec=H.264, hdr=null, audio=AAC mono 48.0 kHz, audioDecoder=audiotrack, firstFrameMs=4741, ffmpegReader=true), shaders 6, lit 80%
+  mpv: [lavf] avformat_open_input() failed
+  mpv: [lavf] avformat_open_input() failed
+  mpv: [cplayer] Failed to recognize file format.
+  mpv: [ffmpeg/video] h264_mediacodec: MediaCodec 0x0 failed to start
+two at once on Auto: PhoneSoftware first [First line, in plain words] second [picture] tracks [Track(id=0.0.en., label=English, detail=, selected=true, second=false), Track(id=1.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=true)]
+two at once on Mpv: Mpv first [First line, in plain words] second [TILTED SIGN
+Styled words] tracks [Track(id=0.0.en., label=English, detail=, selected=true, second=false), Track(id=1.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true, second=true)]
+Samba: [films/]
+  beside it: [Sidecar(uri=net://smb/films/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: PhoneSoftware first picture 2680 ms, jump 2401 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 1386 ms, jump 1084 ms, subtitles [], trouble null
+FTP: [Some Show/, h264-aac.mp4 4580487, hevc-hdr10-eac3.mkv 3031223, wmv2-wma.wmv 4855383]
+  beside it: [Sidecar(uri=net://ftp/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: PhoneSoftware first picture 1484 ms, jump 2136 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 603 ms, jump 605 ms, subtitles [], trouble null
+WebDAV: [Some Show/, h264-aac.mp4 4580487, hevc-hdr10-eac3.mkv 3031223, wmv2-wma.wmv 4855383]
+  beside it: [Sidecar(uri=net://dav/Some%20Show/Some.Show.S01E01.720p.WEB.x264-GRP.en.srt, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+  Some.Show.S01E01.720p.WEB.x264-GRP.mkv: PhoneSoftware first picture 1625 ms, jump 1992 ms, subtitles [English from a file], trouble null
+  wmv2-wma.wmv: Mpv first picture 802 ms, jump 570 ms, subtitles [], trouble null
+wrong password: app.secondshow.net.NotAllowed: The name or password isn't right.

@@ -1,0 +1,133 @@
+12-27 05:28:25.615  1794  1794 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 05:28:25.922  1800  1800 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-27 05:28:48.669  2212  2212 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 05:28:48.707  2225  2225 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 05:28:56.337  3057  3057 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 05:28:56.374  3050  3050 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 05:29:22.684  3773  3773 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:29:22.754  3773  3773 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 05:29:24.887  3783  3801 I SecondShow: Library: 18 videos in 54 ms
+12-27 05:30:33.208  3783  3783 W SecondShow: Trouble ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE with half-a-film.mkv|856599
+12-27 05:30:33.208  3783  3783 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:65)
+12-27 05:30:33.208  3783  3783 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:116)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-27 05:30:33.208  3783  3783 W SecondShow: 	at java.lang.Thread.run(Thread.java:764)
+12-27 05:30:38.520  3783  3783 W SecondShow: Trouble ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE with no-index.mp4|856599
+12-27 05:30:38.520  3783  3783 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:65)
+12-27 05:30:38.520  3783  3783 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:116)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-27 05:30:38.520  3783  3783 W SecondShow: 	at java.lang.Thread.run(Thread.java:764)
+12-27 05:30:38.678  3783  3783 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_MALFORMED with no-index.mp4|856599
+12-27 05:30:38.678  3783  3783 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:65)
+12-27 05:30:38.678  3783  3783 W SecondShow: Caused by: androidx.media3.common.ParserException: FFmpeg could not probe media {contentIsMalformed=true, dataType=1}
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:57)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at java.lang.Thread.run(Thread.java:764)
+12-27 05:30:38.678  3783  3783 W SecondShow: Caused by: java.io.IOException: Cannot probe FFmpeg container: Invalid data found when processing input
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.nativeOpen(Native Method)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:56)
+12-27 05:30:38.678  3783  3783 W SecondShow: 	... 5 more
+12-27 05:30:40.002  3783  5556 I SecondShow: mpv ffmpeg/demuxer: mov,mp4,m4a,3gp,3g2,mj2: moov atom not found
+12-27 05:30:40.003  3783  5556 I SecondShow: mpv lavf: avformat_open_input() failed
+12-27 05:30:40.005  3783  5556 I SecondShow: mpv ffmpeg/demuxer: mov,mp4,m4a,3gp,3g2,mj2: moov atom not found
+12-27 05:30:40.008  3783  5556 I SecondShow: mpv lavf: avformat_open_input() failed
+12-27 05:30:40.160  3783  5556 I SecondShow: mpv cplayer: Failed to recognize file format.
+12-27 05:30:40.443  3783  3783 W SecondShow: Trouble ERROR_CODE_DECODING_FORMAT_UNSUPPORTED with no-index.mp4|856599
+12-27 05:30:40.443  3783  3783 W SecondShow: androidx.media3.common.PlaybackException: unrecognized file format
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer.event$lambda$6(MpvPlayer.kt:360)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer$$ExternalSyntheticLambda18.invoke(D8$$SyntheticClass:0)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer.news$lambda$1(MpvPlayer.kt:131)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer$$ExternalSyntheticLambda46.invoke(D8$$SyntheticClass:0)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer.ask$lambda$0$0(MpvPlayer.kt:127)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer.$r8$lambda$yyjLuTzhdMFzlC2e7X4ku-Kumyw(Unknown Source:0)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at app.secondshow.play.MpvPlayer$$ExternalSyntheticLambda50.run(D8$$SyntheticClass:0)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at android.os.Handler.handleCallback(Handler.java:873)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at android.app.ActivityThread.main(ActivityThread.java:6669)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at java.lang.reflect.Method.invoke(Native Method)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:493)
+12-27 05:30:40.443  3783  3783 W SecondShow: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:858)
+12-27 05:32:35.131  3783  3803 I SecondShow: Library: 18 videos in 36 ms
+12-27 05:33:05.580  9925  9925 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:33:05.712  9925  9925 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-27 05:33:07.402  9925  9925 D AndroidRuntime: Shutting down VM
+12-27 05:33:14.811  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:33:14.813  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:33:14.814  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:33:20.972  3783 10101 I SecondShow: mpv cplayer: 
+12-27 05:33:20.972  3783 10101 I SecondShow: mpv cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+12-27 05:33:20.973  3783 10101 I SecondShow: mpv cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+12-27 05:33:20.973  3783 10101 I SecondShow: mpv cplayer: position will not match to the video (see A-V status field).
+12-27 05:33:20.973  3783 10101 I SecondShow: mpv cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto` as they may help.
+12-27 05:33:20.973  3783 10101 I SecondShow: mpv cplayer: 
+12-27 05:33:23.063  3783 10101 I SecondShow: mpv cplayer: Audio device underrun detected.
+12-27 05:33:37.113  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:33:37.114  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:33:37.115  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:33:37.117  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:33:37.118  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:33:38.640  3783 10101 I SecondShow: mpv cplayer: Audio device underrun detected.
+12-27 05:33:38.918  3783 10101 I SecondShow: mpv cplayer: 
+12-27 05:33:38.923  3783 10101 I SecondShow: mpv cplayer: Audio/Video desynchronisation detected! Possible reasons include too slow
+12-27 05:33:38.947  3783 10101 I SecondShow: mpv cplayer: hardware, temporary CPU spikes, broken drivers, and broken files. Audio
+12-27 05:33:38.948  3783 10101 I SecondShow: mpv cplayer: position will not match to the video (see A-V status field).
+12-27 05:33:38.948  3783 10101 I SecondShow: mpv cplayer: Consider trying `--profile=fast` and/or `--hwdec=auto` as they may help.
+12-27 05:33:38.954  3783 10101 I SecondShow: mpv cplayer: 
+12-27 05:33:39.697  3783 10101 I SecondShow: mpv cplayer: Audio device underrun detected.
+12-27 05:34:20.854  3783 11421 I SecondShow: Library: 18 videos in 64 ms
+12-27 05:34:21.678  3783 11421 I SecondShow: Library: 18 videos in 32 ms
+12-27 05:34:24.353  3783 11421 I SecondShow: Library: 18 videos in 22 ms
+12-27 05:34:28.936  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:28.936  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:28.936  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:34:28.939  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:28.939  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:38.610  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:34:38.610  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:38.610  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:38.817  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:34:38.818  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:38.824  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:38.887  3783 10101 I SecondShow: mpv ffmpeg/video: h264: mmco: unref short failure
+12-27 05:34:39.225  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:39.225  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:39.225  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:34:39.227  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:39.227  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:42.608  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:42.608  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:42.609  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: Both surface and native_window are NULL
+12-27 05:34:42.609  3783 10101 I SecondShow: mpv ffmpeg/video: h264_mediacodec: MediaCodec 0x0 failed to start
+12-27 05:34:42.609  3783 10101 I SecondShow: mpv vd: Could not open codec.
+12-27 05:34:53.029  3773  3773 D AndroidRuntime: Shutting down VM

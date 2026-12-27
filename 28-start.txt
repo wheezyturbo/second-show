@@ -1,0 +1,3 @@
+TotalTime: 1923
+TotalTime: 1967
+TotalTime: 1770

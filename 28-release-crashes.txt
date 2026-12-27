@@ -1,0 +1,63 @@
+12-27 05:18:30.262  3796  3813 I SecondShow: Library: 18 videos in 126 ms
+12-27 05:18:33.476  3833  3850 I SecondShow: Library: 18 videos in 69 ms
+12-27 05:18:33.514  3833  3850 I SecondShow: Library: 18 videos in 6 ms
+12-27 05:18:36.817  3872  3889 I SecondShow: Library: 18 videos in 154 ms
+12-27 05:18:36.877  3872  3889 I SecondShow: Library: 18 videos in 23 ms
+12-27 05:18:38.632  3902  3902 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:38.768  3902  3902 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:38.776  3902  3902 D AndroidRuntime: Shutting down VM
+12-27 05:18:40.092  3872  3872 W SecondShow: Trouble ERROR_CODE_IO_FILE_NOT_FOUND with content://media/external/video/media/
+12-27 05:18:40.092  3872  3872 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:17)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:484)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:65)
+12-27 05:18:40.092  3872  3872 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException: java.io.FileNotFoundException: Multiple items at content://media/external/video/media/
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:242)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:307)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:11)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:28)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:35)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at java.lang.Thread.run(Thread.java:764)
+12-27 05:18:40.092  3872  3872 W SecondShow: Caused by: java.io.FileNotFoundException: Multiple items at content://media/external/video/media/
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:144)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:698)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1458)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1402)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:49)
+12-27 05:18:40.092  3872  3872 W SecondShow: 	... 7 more
+12-27 05:18:44.209  3933  3933 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:44.247  3933  3933 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:44.260  3933  3933 D AndroidRuntime: Shutting down VM
+12-27 05:18:50.883  3970  3970 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:51.012  3970  3970 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:51.100  3970  3970 D AndroidRuntime: Shutting down VM
+12-27 05:18:51.881  3872  3872 W SecondShow: Trouble ERROR_CODE_IO_FILE_NOT_FOUND with content://media/external/video/media/
+12-27 05:18:51.881  3872  3872 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:17)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:484)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.os.Looper.loop(Looper.java:193)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:65)
+12-27 05:18:51.881  3872  3872 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException: java.io.FileNotFoundException: Multiple items at content://media/external/video/media/
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:242)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:307)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:11)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:28)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:35)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1167)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:641)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at java.lang.Thread.run(Thread.java:764)
+12-27 05:18:51.881  3872  3872 W SecondShow: Caused by: java.io.FileNotFoundException: Multiple items at content://media/external/video/media/
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:144)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:698)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1458)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1402)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(r8-map-id-035e70c9fbb9bb01be4687bf37a5a8ac97aad3290a46299b0fa584a7d36b7459:49)
+12-27 05:18:51.881  3872  3872 W SecondShow: 	... 7 more
+12-27 05:18:56.619  4008  4008 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 05:18:56.665  4008  4008 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 05:18:56.672  4008  4008 D AndroidRuntime: Shutting down VM
