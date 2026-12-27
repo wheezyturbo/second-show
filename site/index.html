@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Show: a free video player for Android</title>
+<meta name="description" content="Second Show is a free, open source video player for Android. Films go from the phone’s own video chip straight to the screen. No ads, no accounts, no tracking.">
+<link rel="canonical" href="https://wheezyturbo.github.io/second-show/">
+<meta name="theme-color" content="#123a2c">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wheezyturbo.github.io/second-show/">
+<meta property="og:title" content="Second Show: a free video player for Android">
+<meta property="og:description" content="Films go from the phone’s own video chip straight to the screen. No ads, no accounts, no tracking.">
+<meta property="og:image" content="https://wheezyturbo.github.io/second-show/img/card.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/shantell.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><nav aria-label="Main">
+  <a class="name" href="#main">Second Show</a>
+  <ul>
+    <li class="wide"><a href="#how">How it plays</a></li>
+    <li class="wide"><a href="#programme">What it does</a></li>
+    <li class="wide"><a href="#measured">Compared</a></li>
+    <li><a href="#get">Get it</a></li>
+    <li><a href="https://github.com/wheezyturbo/second-show">GitHub</a></li>
+  </ul>
+</nav></header>
+
+<main id="main">
+<section class="house" id="house">
+  <div class="wall" aria-hidden="true"><i class="ring"></i><i class="ring r2"></i></div>
+  <div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div><div class="valance" aria-hidden="true"></div>
+
+  <div class="say">
+    <h1><span class="hush">Second Show, </span>A video player for Android that leaves the picture alone</h1>
+    <p>Films go from the phone’s own video chip straight to the screen, with nothing redrawn on the way. It’s free, open source, and has no ads or accounts.</p>
+    <p class="links"><a class="tag" href="#get">Get it</a><a class="tag plain" href="https://github.com/wheezyturbo/second-show">See the code</a></p>
+  </div>
+
+  <div class="screen">
+  <div class="phone">
+    <i class="string" aria-hidden="true"></i><i class="string s2" aria-hidden="true"></i>
+    <div class="glass" id="glass" role="group" aria-label="A paper phone playing a paper film">
+      <svg id="film" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A paper boat sails from a harbour, past a whale and through a storm, home to a village"></svg>
+      <div class="shade" id="shade"></div>
+      <p class="words" id="words" aria-hidden="true"></p>
+      <div class="controls" id="controls">
+        <p class="title"><b>The Paper Boat</b><span id="chapter">Harbour</span></p>
+        <button class="play" id="play" type="button" aria-label="Pause"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="ii" d="M13 8 h8 v32 h-8Z M27 8 h8 v32 h-8Z"/><path class="go" d="M14 6 L40 24 L14 42Z"/></svg></button>
+        <div class="line"><span id="gone">0:00</span><span id="left">−3:00</span><input id="place" type="range" min="0" max="180" step="1" value="0" aria-label="Place in the film"></div>
+      </div>
+      <div class="feel" id="feel" aria-hidden="true"></div>
+      <svg class="finger" id="finger" viewBox="0 0 90 120" aria-hidden="true"><path d="M30 118 L16 78 L4 62 L12 52 L28 62 L26 14 Q28 2 38 3 Q48 4 48 16 L50 48 L66 48 L82 56 L86 78 L78 118Z" fill="#b3936a" transform="translate(4 4)"/><path d="M30 118 L16 78 L4 62 L12 52 L28 62 L26 14 Q28 2 38 3 Q48 4 48 16 L50 48 L66 48 L82 56 L86 78 L78 118Z" fill="#f3d9b8"/></svg>
+    </div>
+  </div>
+    <div class="tries">
+      <h2>The app’s gestures work here too. Try one, or tap to be shown:</h2>
+      <ul>
+        <li><button type="button" data-try="across">Swipe across</button></li>
+        <li><button type="button" data-try="twice">Double tap an edge</button></li>
+        <li><button type="button" data-try="hold">Hold</button></li>
+        <li><button type="button" data-try="light">Swipe the left side</button></li>
+        <li><button type="button" data-try="loud">Swipe the right side</button></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="stage" aria-hidden="true"></div>
+  <div class="crowd" id="crowd" role="group" aria-label="The audience, ten paper letters that spell Second Show"></div>
+</section>
+
+<section class="sheet pink" id="how"><div class="wrap">
+  <h2>Three ways to a picture</h2>
+  <p class="big">The phone’s video chip gets the first try. If it can’t take a film, the next one steps in and carries on from the same second. You don’t choose anything.</p>
+  <div class="machines">
+    <article>
+      <svg viewBox="0 0 260 190" aria-hidden="true"><g stroke="#16201b" stroke-width="8" stroke-linecap="round"><path d="M46 60 H22 M46 90 H18 M46 120 H22 M214 60 H238 M214 90 H242 M214 120 H238 M100 30 V12 M130 30 V8 M160 30 V12"/></g><path d="M44 30 L214 26 L218 148 L48 152Z" fill="#8f2318" transform="translate(7 7)"/><path d="M44 30 L214 26 L218 148 L48 152Z" fill="#d8402b"/><path d="M66 48 L196 45 L198 130 L68 134Z" fill="#16201b"/><g class="look"><circle cx="106" cy="82" r="17" fill="#fff"/><circle cx="154" cy="81" r="17" fill="#fff"/><circle cx="109" cy="82" r="8" fill="#16201b"/><circle cx="157" cy="81" r="8" fill="#16201b"/></g><path d="M118 108 q12 11 26 -1" fill="none" stroke="#fff6e6" stroke-width="6" stroke-linecap="round"/><path d="M90 152 V182 h-14 M172 150 V182 h14" stroke="#16201b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>The video chip</h3>
+      <p>Made for this one job, so the rest of the phone can rest. HDR goes to the screen as it was made.</p>
+      <ul class="stubs"><li>H.264 with AAC</li><li>H.264, 1080p at 60</li><li>H.264, upright</li><li>H.264 with TrueHD sound</li><li>MKV with chapters and two sound tracks</li><li>VP9 with Opus</li></ul>
+    </article>
+    <article>
+      <svg viewBox="0 0 260 190" aria-hidden="true"><path d="M214 92 h22 v-34" stroke="#16201b" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="236" cy="50" r="13" fill="#ffd75e"/><path d="M50 40 L212 34 L208 150 L56 154Z" fill="#5f9e75" transform="translate(7 7)"/><path d="M50 40 L212 34 L208 150 L56 154Z" fill="#a9dbb8"/><path d="M74 36 L62 8 M186 32 L200 6" stroke="#5f9e75" stroke-width="9" stroke-linecap="round"/><g class="look"><circle cx="104" cy="78" r="17" fill="#fff"/><circle cx="156" cy="77" r="17" fill="#fff"/><circle cx="107" cy="78" r="8" fill="#16201b"/><circle cx="159" cy="77" r="8" fill="#16201b"/></g><path d="M116 108 h30" stroke="#16201b" stroke-width="6" stroke-linecap="round"/><path d="M92 152 V182 h-14 M172 150 V182 h14" stroke="#16201b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>Android, in software</h3>
+      <p>Android brings decoders of its own that run on the processor. They work harder than the chip, and they know a few more kinds.</p>
+      <ul class="stubs"><li>AV1, 10-bit</li><li>Xvid with MP3, in an AVI</li></ul>
+    </article>
+    <article>
+      <svg viewBox="0 0 260 190" aria-hidden="true"><g class="reel"><circle cx="92" cy="40" r="35" fill="#2c4a86"/><circle cx="92" cy="40" r="9" fill="#fff6e6"/><g fill="#fff6e6"><circle cx="92" cy="20" r="7"/><circle cx="109" cy="50" r="7"/><circle cx="75" cy="50" r="7"/></g></g><g class="reel r2"><circle cx="166" cy="44" r="29" fill="#2c4a86"/><circle cx="166" cy="44" r="8" fill="#fff6e6"/><g fill="#fff6e6"><circle cx="166" cy="28" r="6"/><circle cx="180" cy="52" r="6"/><circle cx="152" cy="52" r="6"/></g></g><path d="M46 76 L206 72 L210 152 L52 156Z" fill="#2c4a86" transform="translate(7 7)"/><path d="M208 92 L246 78 L248 136 L210 126Z" fill="#ffd75e"/><path d="M46 76 L206 72 L210 152 L52 156Z" fill="#4f78c4"/><g class="look"><circle cx="106" cy="104" r="17" fill="#fff"/><circle cx="158" cy="103" r="17" fill="#fff"/><circle cx="109" cy="104" r="8" fill="#16201b"/><circle cx="161" cy="103" r="8" fill="#16201b"/></g><path d="M122 132 q11 9 22 -1" fill="none" stroke="#16201b" stroke-width="6" stroke-linecap="round"/><path d="M92 154 V182 h-14 M172 152 V182 h14" stroke="#16201b" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3>FFmpeg, inside the app</h3>
+      <p>The last resort knows nearly everything. It also handles the sound when a phone can’t: DTS, TrueHD, Dolby Digital.</p>
+      <ul class="stubs"><li>AV1 in HDR10</li><li>HEVC in HDR10</li><li>HEVC in HLG</li><li>HEVC, 10-bit, with DTS</li><li>H.264, 10-bit</li><li>MPEG-2, in .mpg and .ts</li></ul>
+    </article>
+  </div>
+  <p class="note">The tickets are our 17 test films, and who played them on a virtual Android 14 phone with version 0.1.0. A real phone’s chip knows more kinds, so more of them should land in the first group. Two wouldn’t play at all: <b>WMV</b> and <b>old Flash video</b>.</p>
+</div></section>
+
+<section class="sheet blue" id="library"><div class="wrap split">
+  <div>
+    <h2>What’s left of the ticket is what’s left of the film</h2>
+    <p class="big">Leave a film half way and it waits at the top of the library as a torn ticket. The tear moves as you watch. Go on, tear it.</p>
+    <div class="ticket" id="ticket">
+      <svg id="stub" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+      <p class="film"><b>The Paper Boat</b></p>
+      <p class="much"><b id="much">58</b><span id="unit">min left</span></p>
+    </div>
+    <label class="pull">How much you’ve watched<input id="tear" type="range" min="0" max="1" step="0.005" value="0.4"></label>
+    <p>Every folder gets paper of its own colour. File names like <code>Night.Train.S01E02.720p.mkv</code> turn into “Night Train, S1 E2”. Your place is saved every ten seconds and at every jump, so a crash or a flat battery hardly costs you anything.</p>
+  </div>
+  <div class="shots">
+    <img src="img/library-light.webp" width="540" height="1200" alt="The library in the light theme: torn tickets for films half watched, then folders" loading="lazy">
+    <img src="img/folder-dark.webp" width="540" height="1200" alt="A series folder in the dark theme, with its episodes listed in order" loading="lazy">
+  </div>
+</div></section>
+
+<section class="sheet yellow" id="programme"><div class="wrap">
+  <div class="poster">
+    <h2>Tonight’s programme</h2>
+    <p class="when">Everything here is in version <span data-version>0.1.0</span></p>
+    <div class="acts">
+      <section><h3>Fingers</h3><ul>
+        <li>Swipe across to move through the film, with the picture following</li><li>Swipe up for light and volume. Light goes darker than the phone’s own lowest, volume goes to double</li><li>Double tap to skip, hold for speed and slide to change it, pinch to zoom</li><li>Lock the screen against small hands</li></ul></section>
+      <section><h3>Subtitles</h3><ul>
+        <li>SRT, ASS and VTT, inside the film, lying beside it, or picked by hand</li><li>Styled and picture subtitles keep the look their film gave them</li><li>Size, height, a dark box, bold, and timing by twentieths of a second</li><li>Old alphabets are recognised, so é doesn’t turn into Ã©</li></ul></section>
+      <section><h3>Sound</h3><ul>
+        <li>“Clear voices” brings speech forward</li><li>“Night” lifts whispers and calms explosions</li><li>Bass, treble, timing, and skipping of silence</li><li>Sound carries on with the screen off, if you like</li></ul></section>
+      <section><h3>The film</h3><ul>
+        <li>Chapters, loops, a sleep timer, the next episode by itself</li><li>0.25× to 4×, kept for every film if you want</li><li>A small window when you leave</li><li>Save a frame as a picture</li></ul></section>
+      <section><h3>Library</h3><ul>
+        <li>Shows and episodes sorted out from file names</li><li>Search, hidden folders, folders you pick yourself</li><li>Opens links and HLS or DASH streams</li><li>1,500 test videos listed in under half a second</li></ul></section>
+      <section><h3>House rules</h3><ul>
+        <li>No ads, no accounts, no tracking</li><li>Asks to see your videos, never all your files</li><li>Uses the internet only when you open a link</li><li>GNU GPL 3: use it, read it, change it, share it</li></ul></section>
+    </div>
+  </div>
+  <div class="reel-row" role="group" aria-label="Pictures of the player" tabindex="0">
+    <img src="img/controls.webp" width="1200" height="540" alt="The player in landscape with its controls: title, sound and subtitle buttons, the time line and chapters">
+    <img src="img/panel-sound.webp" width="1200" height="540" alt="The sound panel beside the film: tracks, clear voices, night, bass and treble">
+    <img src="img/panel-subtitles.webp" width="1200" height="540" alt="The subtitle panel beside the film: timing, size and height">
+    <img src="img/storm.webp" width="1200" height="540" alt="A film playing with nothing over it but its subtitle">
+  </div>
+</div></section>
+
+<section class="sheet dark" id="measured"><div class="wrap">
+  <h2>Less work for the phone, in our tests so far</h2>
+  <p class="big">The same 20 seconds of the same film, in Second Show 0.1.0 and in <a href="https://github.com/marlboro-advance/mpvEx">mpvEx</a> 1.3.1. The strips show how many seconds of processor time each app used. Shorter is better.</p>
+  <div class="strips">
+    <div><h3>Android 9</h3><p class="us" style="--n:14.7"><i></i><span>Second Show <b>14.7</b></span></p><p style="--n:19.6"><i></i><span>mpvEx <b>19.6</b></span></p></div>
+    <div><h3>Android 12</h3><p class="us" style="--n:21.4"><i></i><span>Second Show <b>21.4</b></span></p><p style="--n:28"><i></i><span>mpvEx <b>28.0</b></span></p></div>
+    <div><h3>Android 14</h3><p class="us" style="--n:2.7"><i></i><span>Second Show <b>2.7</b></span></p><p style="--n:10.1"><i></i><span>mpvEx <b>10.1</b></span></p></div>
+    <div><h3>Android 16</h3><p class="us" style="--n:2.2"><i></i><span>Second Show <b>2.2</b></span></p><p style="--n:5.2"><i></i><span>mpvEx <b>5.2</b></span></p></div>
+  </div>
+  <div class="small-print">
+    <p><b>Read this with care.</b> These were virtual phones, one run each, with a small H.264 film. They have no real video chip and no battery, so they can’t say how long yours will last.</p>
+    <p>Counting everything the phone was doing, Second Show was lighter on three of them and heavier on Android 12. The two apps start about equally fast.</p>
+    <p>On the virtual Android 12 phone, an HDR10 film reached the screen still marked as HDR10. In mpvEx, with its settings untouched, it arrived as ordinary video.</p>
+  </div>
+</div></section>
+
+<section class="sheet lilac" id="missing"><div class="wrap split">
+  <div>
+    <h2>Not showing yet</h2>
+    <p class="big">Second Show is young. If you need one of these today, mpvEx is a good player, and it’s out now.</p>
+  </div>
+  <ul class="torn">
+    <!-- until-release --><li><b>A finished release.</b> For now you build it yourself.</li><!-- /until-release -->
+    <li><b>Real phones.</b> The tests so far ran on virtual ones.</li>
+    <li><b>WMV and old Flash video.</b> mpv’s engine is moving in to play them.</li>
+    <li><b>Films on a network drive.</b> SMB, FTP and WebDAV are being tested.</li>
+    <li><b>Two subtitles at once, and Anime4K.</b> Being tested too.</li>
+    <li><b>HDR on ordinary screens.</b> When FFmpeg has to play an HDR film, its colours can look flat.</li>
+  </ul>
+</div></section>
+
+<section class="sheet red" id="get"><div class="wrap split">
+  <svg class="booth" viewBox="0 0 420 430" aria-hidden="true"><path d="M60 150 L360 144 L352 420 L70 424Z" fill="#0a2118" transform="translate(10 8)"/><path d="M60 150 L360 144 L352 420 L70 424Z" fill="#1e5c40"/><path d="M62 330 L358 326 L352 420 L70 424Z" fill="#174a35"/><path d="M96 176 L324 172 L322 316 L98 320Z" fill="#ffe9a8"/><g id="clerk" transform="translate(142 168)"></g><path d="M84 312 L336 307 L340 334 L80 339Z" fill="#8a4a34"/><path d="M84 312 L336 307 L337 316 L83 321Z" fill="#b87848"/><path d="M30 92 L390 84 L372 158 L48 164Z" fill="#0a2118" transform="translate(8 7)"/><path d="M30 92 L390 84 L372 158 L48 164Z" fill="#fff6e6"/><path d="M30 92 L90 91 L98 163 L48 164Z M150 89 L210 88 L210 161 L154 162Z M270 87 L330 85 L322 159 L266 160Z" fill="#4f78c4"/><path d="M118 30 L304 24 L306 88 L120 94Z" fill="#b99a3c" transform="translate(6 6)"/><path d="M118 30 L304 24 L306 88 L120 94Z" fill="#efdb8e"/><text x="212" y="74" text-anchor="middle" font-family="League Gothic, Impact, sans-serif" font-size="46" fill="#16201b" transform="rotate(-1.8 212 60)">BOX OFFICE</text><g transform="translate(196 316) rotate(-6)"><path d="M0 0 H92 V40 H0Z" fill="#f1b9b8"/><path d="M66 3 V38" stroke="#16201b" stroke-width="2" stroke-dasharray="2 5"/><text x="33" y="30" text-anchor="middle" font-family="League Gothic, Impact, sans-serif" font-size="28" fill="#16201b">ONE</text></g></svg>
+  <div class="booth-words">
+    <h2>Get Second Show</h2>
+    <!-- release: .github/site/release.mjs swaps this for a download button once a release with an app in it exists -->
+    <p class="big">The first release isn’t printed yet. Until then you can build the app yourself, on a computer with the Android SDK and Java 17 or newer. Plug in your phone, with USB debugging on, and run:</p>
+    <pre tabindex="0"><code>git clone https://github.com/wheezyturbo/second-show
+cd second-show
+./gradlew installDebug</code></pre>
+    <p class="links"><a class="tag" href="https://github.com/wheezyturbo/second-show">Open it on GitHub</a><a class="tag plain" href="https://github.com/wheezyturbo/second-show/releases">Releases, when there are some</a></p>
+    <!-- /release -->
+    <p class="fine">Android 8 or newer, on a 64-bit phone. Tested on virtual phones with Android 9, 12, 14 and 16.</p>
+  </div>
+</div></section>
+</main>
+
+<footer class="sheet night">
+  <div class="crowd end" id="end" role="img" aria-label="The end"></div>
+  <div class="wrap">
+    <p>Second Show is free software under the <a href="https://github.com/wheezyturbo/second-show/blob/main/LICENSE">GNU GPL 3</a>. It stands on <a href="https://github.com/androidx/media">Media3</a>, <a href="https://github.com/anilbeesetti/nextlib">NextLib</a>, <a href="https://ffmpeg.org">FFmpeg</a> and <a href="https://github.com/libass/libass">libass</a>.</p>
+    <p>Found a film it can’t play? <a href="https://github.com/wheezyturbo/second-show/issues">Tell us about it</a>. This page sets no cookies and counts nobody.</p>
+  </div>
+</footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+name: An idea
+description: Something Second Show should do
+labels: [idea]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What you'd like to do, description: "Say what you're trying to do, not only the button you'd add." }
+    validations: { required: true }

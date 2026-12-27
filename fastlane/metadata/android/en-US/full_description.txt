@@ -1,0 +1,9 @@
+Films go from your phone's video chip straight to the screen, with nothing redrawn on the way. When the chip can't take a film, FFmpeg steps in by itself and carries on from the same second.
+
+- Swipe to move through the film, for brightness and for volume. Double tap to skip, hold for speed, pinch to zoom.
+- Subtitles in SRT, ASS and VTT, from inside the film, beside it, or picked by hand.
+- Sound in DTS, TrueHD, Dolby Digital and Dolby Digital Plus, with clearer voices and a night mode.
+- Films you're part way through wait on top as torn cinema tickets. Series are sorted from their file names.
+- No ads, no accounts, no tracking. It asks for your videos, not for all your files, and uses the internet only when you open a link.
+
+Second Show is young. So far it has been tested on virtual phones only.

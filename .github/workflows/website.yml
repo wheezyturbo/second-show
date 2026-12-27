@@ -1,0 +1,70 @@
+# Puts the site folder on GitHub Pages. It does nothing until Pages is switched on for this repository
+# (Settings, Pages, Source: GitHub Actions), so a push can't publish the site by accident.
+name: Website
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/site/**', '.github/workflows/website.yml']
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event_name == 'release' }}
+
+jobs:
+  ready:
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: read
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - id: pages
+        name: Is Pages switched on?
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2> /dev/null)" = workflow ]; then echo "on=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Pages is off, so nothing was published. Switch it on in Settings, Pages, Source: GitHub Actions."; fi
+
+  publish:
+    needs: ready
+    if: needs.ready.outputs.on
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Point the download button at the newest release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > /tmp/release.json 2> /dev/null || echo '{}' > /tmp/release.json
+          node .github/site/release.mjs site/index.html /tmp/release.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: publish
+        uses: actions/deploy-pages@v5
+
+  # A release arrives on a tag, and Pages only takes the main branch, so ask for a run there.
+  again:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env: { GH_TOKEN: "${{ github.token }}" }

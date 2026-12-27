@@ -1,0 +1,24 @@
+# Makes a throwaway key on a bare Arch Linux, the way the instructions run the script.
+name: Key script
+
+on:
+  push:
+    paths: ['tools/make-key.sh', '.github/workflows/keys.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 10
+    env: { NO_UPLOAD: '1' }
+    steps:
+      - run: |
+          curl -fsSLo /tmp/make-key.sh "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/make-key.sh"
+          bash /tmp/make-key.sh /tmp/key
+          bash /tmp/make-key.sh /tmp/key | grep "already"
+          tar -tf /tmp/key-backup.tar | grep second-show.p12
+          [ "$(stat -c %a /tmp/key /tmp/key/second-show.p12 /tmp/key-backup.tar | xargs)" = "700 600 600" ]
+          openssl pkcs12 -in /tmp/key/second-show.p12 -passin file:/tmp/key/password.txt -nodes | grep -c 'PRIVATE KEY'

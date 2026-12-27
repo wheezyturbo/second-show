@@ -21,3 +21,7 @@ League Gothic, by The League of Moveable Type, and Hanken Grotesk, by the Hanken
 
 
 Kotlin, by JetBrains, and Guava, by Google. Apache License 2.0.
+
+
+The full texts of these licences are inside the app's file, in the folder "assets", and beside its code:
+https://github.com/wheezyturbo/second-show/tree/v0.1.0/app/src/main/assets

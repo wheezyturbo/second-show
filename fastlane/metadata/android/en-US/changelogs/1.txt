@@ -1,0 +1,1 @@
+The first release, and an early one. It passed its tests on virtual phones with Android 9, 12, 14 and 16, but hasn't been tried on a real phone yet. WMV and old Flash video don't play. If a film goes wrong, More, then Playback check, has a Copy it button for your report.
