@@ -23,3 +23,4 @@
 -keep class com.rapid7.client.dcerpc.** { *; }
 -dontwarn org.apache.commons.**
 -dontwarn com.google.errorprone.**
+-dontwarn java.rmi.**
