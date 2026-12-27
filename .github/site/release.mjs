@@ -11,7 +11,7 @@ if (!app) console.log('No release with an app yet, so the page keeps its build i
 else {
   const html = readFileSync(page, 'utf8'), block = /<!-- release:[\s\S]*?<!-- \/release -->/
   if (!block.test(html)) throw Error('The release block is missing from ' + page)
-  writeFileSync(page, html.replace(block, () => `<p class="big">Version ${safe(release.tag_name.replace(/^v/, ''))} is here. Download it on your phone and open the file. Android will ask whether your browser may install apps.</p>
+  writeFileSync(page, html.replace(/<!-- until-release -->[\s\S]*?<!-- \/until-release -->/, '').replace(block, () => `<p class="big">Version ${safe(release.tag_name.replace(/^v/, ''))} is here. Download it on your phone and open the file. Android will ask whether your browser may install apps.</p>
     <p class="links"><a class="tag" href="${safe(app.browser_download_url)}">Download, ${Math.round(app.size / 1e6)} MB</a><a class="tag plain" href="${safe(release.html_url)}">What’s in it</a></p>`))
   console.log('Download button points to', app.name)
 }

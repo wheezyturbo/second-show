@@ -1,0 +1,135 @@
+# Puts a signed version on the releases page. It starts when a tag such as v0.1.0 is pushed, on a commit
+# that has passed its tests on virtual phones. The key comes from tools/make-key.sh and is kept as the
+# secrets SECOND_SHOW_KEY and SECOND_SHOW_KEY_PASS. There is no other key to fall back to.
+#
+# Started by hand it's a rehearsal: everything but the publishing, and nothing signed is kept.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Rehearse with a throwaway key, or check that the real one works. Nothing is published.
+        type: choice
+        options: [throwaway, real]
+        default: throwaway
+
+concurrency:
+  group: release-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Is the signing key there?
+        if: github.event_name == 'push' || inputs.key == 'real'
+        env:
+          KEY: ${{ secrets.SECOND_SHOW_KEY != '' }}
+          PASS: ${{ secrets.SECOND_SHOW_KEY_PASS != '' }}
+        run: |
+          [ "$KEY" = true ] || echo "::error::The secret SECOND_SHOW_KEY is missing. tools/make-key.sh makes it."
+          [ "$PASS" = true ] || echo "::error::The secret SECOND_SHOW_KEY_PASS is missing. tools/make-key.sh makes it."
+          [ "$KEY$PASS" = truetrue ]
+      - id: version
+        name: Do the tag, the app and the changelog agree?
+        run: |
+          version=$(sed -n 's/^ *versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the app says it's $version."; exit 1; fi
+          bash tools/release-notes.sh "$version" > /dev/null || { echo "::error::CHANGELOG.md has nothing under $version."; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Has this very commit passed on four virtual phones?
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          passed=0
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq '.workflow_runs[].id'); do
+            phones=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name | capture("API (?<n>[0-9]+)").n] | unique | length')
+            [ "$phones" -ge 4 ] && passed=1 && echo "Yes, in run $run."
+          done
+          if [ $passed = 0 ]; then
+            say="This commit hasn't passed Build and test on four virtual phones. Run it by hand with [phones], then try again."
+            if [ "$GITHUB_EVENT_NAME" = push ]; then echo "::error::$say"; exit 1; else echo "::warning::$say"; fi
+          fi
+
+  # No secret comes near this job, because it runs code from many places.
+  build:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      - uses: actions/upload-artifact@v4
+        with: { name: unsigned, path: app/build/outputs/apk/release/*.apk, retention-days: 1, if-no-files-found: error }
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with: { name: unsigned, path: unsigned }
+      - name: Sign
+        env:
+          KEY: ${{ (github.event_name == 'push' || inputs.key == 'real') && secrets.SECOND_SHOW_KEY || '' }}
+          SECOND_SHOW_KEY_PASS: ${{ (github.event_name == 'push' || inputs.key == 'real') && secrets.SECOND_SHOW_KEY_PASS || '' }}
+          REHEARSAL: ${{ github.event_name != 'push' && inputs.key != 'real' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$RUNNER_TEMP/key.p12; trap 'rm -rf "$key" "$RUNNER_TEMP"/throwaway*' EXIT
+          if [ "$REHEARSAL" = true ]; then
+            NO_UPLOAD=1 bash tools/make-key.sh "$RUNNER_TEMP/throwaway"
+            base64 < "$RUNNER_TEMP/throwaway/second-show.p12" | tr -d '\r\n' | base64 -d > "$key"
+            export SECOND_SHOW_KEY_PASS=$(cat "$RUNNER_TEMP/throwaway/password.txt")
+          else
+            base64 -d <<< "$KEY" > "$key" || { echo "::error::SECOND_SHOW_KEY isn't a whole key."; exit 1; }
+          fi
+          unset KEY; umask 022; mkdir out
+          for abi in arm64-v8a x86_64; do
+            bash tools/sign.sh unsigned/*"$abi"*.apk "out/second-show-$VERSION-$abi.apk" "$key" | tee -a certificates.txt
+          done
+          [ "$(sort -u certificates.txt | wc -l)" = 1 ]
+          certificate=$(sort -u certificates.txt | grep -oE '[0-9a-f]{64}')
+          # Android only takes an update from the key that signed the app before it.
+          if [ "$REHEARSAL" != true ] && [ -f .github/certificate.sha256 ] && [ "$(cat .github/certificate.sha256)" != "$certificate" ]; then
+            echo "::error::This isn't the key that signed the releases before."; exit 1; fi
+          (cd out && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
+          bash tools/release-notes.sh "$VERSION" "$certificate" > notes.md
+      - name: Is it the app it should be?
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          for apk in out/*.apk; do
+            about=$("${tools}aapt2" dump badging "$apk")
+            grep "^package: name='io.github.wheezyturbo.secondshow' .*versionName='$VERSION'" <<< "$about"
+            if grep -q '^application-debuggable' <<< "$about"; then echo "::error::$apk is a debug app."; exit 1; fi
+            "${tools}zipalign" -c 4 "$apk"
+          done
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Put it on the releases page
+        if: github.event_name == 'push'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/* --verify-tag --title "Second Show $VERSION" --notes-file notes.md
+          # A release made here doesn't start other workflows, so ask the website to pick up its download button.
+          gh workflow run website.yml --ref main || echo "::warning::Run the Website workflow by hand for its download button."

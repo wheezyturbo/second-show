@@ -31,6 +31,15 @@ What we look for:
 - **Plain words.** Messages say what happened and what to do, without codes.
 - **Films stay private.** No analytics, and no network use that the person didn't start.
 
+## Making a release
+
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`. Write what changed in `CHANGELOG.md`, and the same in a few words in `fastlane/metadata/android/en-US/changelogs/` under the new `versionCode`. If a built-in library changed, correct `.github/release-foot.md` and the licence texts in `app/src/main/assets`.
+2. Run **Build and test** by hand with `[phones]`, and wait until it passes on that very commit.
+3. Run **Release** by hand. That's a rehearsal: it builds and signs with a throwaway key, shows the release notes, and publishes nothing.
+4. Push a tag such as `v0.2.0`. [`release.yml`](.github/workflows/release.yml) then signs that commit with the real key and puts it on the releases page.
+
+The key was made once with [`tools/make-key.sh`](tools/make-key.sh) and is kept as two secrets of this repository. If you publish your own version, change `applicationId` and make your own key.
+
 ## The website
 
 It's the [`site`](site) folder: plain HTML, CSS and JavaScript. Open it with any small web server, for example `python3 -m http.server -d site`. A change on `main` puts it online through [`website.yml`](.github/workflows/website.yml).
