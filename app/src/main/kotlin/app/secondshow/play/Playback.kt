@@ -135,6 +135,9 @@ class Playback(
     private val flow = MutableStateFlow(Now())
     val now: StateFlow<Now> get() = flow
 
+    /** When the sleep timer stops the film: a time, 0 for the end of this film, or nothing. */
+    val sleepAt = MutableStateFlow<Long?>(null)
+
     /** One-line messages for the person watching. */
     val notes = MutableStateFlow<Pair<Long, String>?>(null)
 
@@ -815,7 +818,6 @@ class Playback(
     // ---- Sleep
 
     private var sleeper: Job? = null
-    val sleepAt = MutableStateFlow<Long?>(null)
 
     /** [minutes] null cancels, 0 means at the end of this film. */
     fun sleep(minutes: Int?) {

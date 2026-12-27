@@ -3,7 +3,8 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'site/**', 'website/**', 'docs/**', '.github/workflows/pages.yml', '.github/workflows/site.yml', '.github/ISSUE_TEMPLATE/**']
+    # Pages, words and other workflows don't change the app. This file does.
+    paths: ['**', '!**.md', '!site/**', '!docs/**', '!.github/**', '.github/workflows/build.yml']
   workflow_dispatch:
     inputs:
       phones: { description: '[phone] for one virtual phone, [phones] for four', default: '' }

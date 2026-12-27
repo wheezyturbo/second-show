@@ -31,7 +31,7 @@ class Playlists(context: Context, private val scope: CoroutineScope) {
     }
 
     fun change(id: String, how: (Playlist) -> Playlist) { flow.value = flow.value.map { if (it.id == id) how(it) else it }; write() }
-    fun add(id: String, films: List<Film>) = change(id) { p -> p.copy(films = p.films + films.filter { f -> p.films.none { it.uri == f.uri } }) }
+    fun add(id: String, films: List<Film>) = change(id) { p -> p.copy(films = (p.films + films).distinctBy { it.uri }) }
     fun remove(id: String) { flow.value = flow.value.filter { it.id != id }; write() }
 
     private fun read(): List<Playlist> = runCatching {
