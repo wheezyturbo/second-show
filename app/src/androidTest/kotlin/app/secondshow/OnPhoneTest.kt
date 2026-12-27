@@ -348,7 +348,7 @@ class OnPhoneTest {
             val plain = now.subtitles.first { "Signs" !in it.detail }
             val signs = now.subtitles.first { "Signs" in it.detail }
             main { play.pickSubtitle(plain.id) }
-            assertTrue(until(5) { now.subtitles.any { it.selected && it.label == plain.label && !it.second } })
+            assertTrue(until(5) { now.subtitles.any { it.selected && it.id == plain.id && !it.second } })
             main { play.pickSecond(signs.id) }
             val both = until(12) { now.subtitles.any { it.second } }
             main { play.player.seekTo(3000) }
