@@ -11,13 +11,14 @@ When the chip can't take a film, FFmpeg steps in by itself and carries on from t
 
 [Website](https://wheezyturbo.github.io/second-show/) · [Install](#install) · [What it does](#what-it-does) · [Compared with mpvEx](#compared-with-mpvex) · [Contribute](#contribute)
 
+[![Newest release](https://img.shields.io/github/v/release/wheezyturbo/second-show?label=release&color=1e5c40)](https://github.com/wheezyturbo/second-show/releases/latest)
 [![Licence: GPL 3.0 or later](https://img.shields.io/badge/licence-GPL--3.0--or--later-1e5c40)](LICENSE)
 ![Android 8 or newer](https://img.shields.io/badge/Android-8%20or%20newer-1e5c40)
 
 </div>
 
 > [!NOTE]
-> Second Show is young. Version 0.1.0 was tested on virtual phones with Android 9, 12, 14 and 16, and 0.2 is being worked on here. There is no finished release to download yet, so for now you [build it yourself](#install). If it does something odd on your phone, [we'd like to know](https://github.com/wheezyturbo/second-show/issues).
+> Second Show is young. [Version 0.1.0](https://github.com/wheezyturbo/second-show/releases/latest) is the first release. It passed its tests on virtual phones with Android 9, 12, 14 and 16. It hasn't been tried on a real phone yet, so if it does something odd on yours, [we'd like to know](https://github.com/wheezyturbo/second-show/issues/new/choose).
 
 <p align="center">
   <img src="site/img/controls.webp" alt="The player with its controls showing" width="820">
@@ -78,21 +79,28 @@ Everything above is in version 0.1.0. The code here has moved on, and version 0.
 - Films on a network drive (SMB, FTP, WebDAV)
 - Two subtitles at once, and Anime4K
 
-After that come tests on real phones and a signed release. One known flaw in 0.1.0: when FFmpeg has to play an HDR film on an ordinary screen, its colours can look flat.
+After that come tests on real phones. One known flaw in 0.1.0: when FFmpeg has to play an HDR film on an ordinary screen, its colours can look flat.
 
 ## Install
 
-There is no release yet. When there is one, it will be under [Releases](https://github.com/wheezyturbo/second-show/releases), and only there.
+1. On your phone, open the [newest release](https://github.com/wheezyturbo/second-show/releases/latest) and download the file that ends in `arm64-v8a.apk`.
+2. Open it. Android asks once whether your browser may install apps.
 
-Until then, build it. You need the [Android SDK](https://developer.android.com/studio) and Java 17 or newer. Plug in your phone with USB debugging on, then:
+It needs Android 8 or newer and a 64-bit phone. Releases are on that page only. What changed is in the [changelog](CHANGELOG.md).
+
+**Updates:** the app never looks for them itself. [Obtainium](https://github.com/ImranR98/Obtainium) can do it for you: press **Add App** there and paste `https://github.com/wheezyturbo/second-show`.
+
+### Build it yourself
+
+You need the [Android SDK](https://developer.android.com/studio) and Java 17 or newer. Plug in your phone with USB debugging on, then:
 
 ```bash
-git clone https://github.com/wheezyturbo/second-show
+git clone --depth 1 --branch v0.1.0 https://github.com/wheezyturbo/second-show
 cd second-show
 ./gradlew installDebug
 ```
 
-It runs on Android 8 or newer, on 64-bit phones (arm64).
+That's the released version. `main` is where the next one is being made, and it can be broken. Android won't install your own build over a downloaded one, or the other way round, because they're signed with different keys. Uninstall one first.
 
 ## Compared with mpvEx
 
@@ -112,7 +120,7 @@ Please read these with care:
 - Both apps start in about the same time.
 - On virtual Android 12, an HDR10 film reached the screen still marked as HDR10. In mpvEx with its settings untouched, it arrived as ordinary video.
 
-**Take mpvEx if you need** a finished release today, or one with network drives, WMV, two subtitles at once, Anime4K, or your own `mpv.conf` and scripts.
+**Take mpvEx if you need** a player that real phones have proven, or one with network drives, WMV, two subtitles at once, Anime4K, or your own `mpv.conf` and scripts.
 
 You can repeat the comparison with [`tools/compare.sh`](tools/compare.sh). It runs in this repository's own [workflow](.github/workflows/build.yml).
 
