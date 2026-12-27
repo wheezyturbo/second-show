@@ -28,7 +28,7 @@ for name in ("wmv2-wma", "sorenson"):
     shot(name); print(name, "played" if lines("playback-restart") else "DIDN'T PLAY", len(lines("FATAL")), "crashes")
 sh(f"am force-stop {app}"); adb("logcat", "-c")
 sh(f"am start -n {app}/app.secondshow.MainActivity --es page spot:"); time.sleep(4)
-fill("Address", "10.0.2.2"); fill("Name (empty", "tester"); fill("Password", "thrown-away"); sh("input keyevent 111"); time.sleep(1)
+fill("Address", "10.0.2.2"); fill("Name (empty", "tester"); fill("Password", "thrown-away"); sh("input keyevent 4"); time.sleep(2)
 shot("share-form"); tap("Connect"); time.sleep(6); shot("share")
 tap("films"); time.sleep(4); shot("share-films"); tap("h264-aac"); time.sleep(9); shot("share-film")
 print("share film", "played" if "h264-aac" in sh("dumpsys media_session") and "state=PLAYING" in sh("dumpsys media_session") else "NOT SEEN PLAYING", len(lines("FATAL")), "crashes")

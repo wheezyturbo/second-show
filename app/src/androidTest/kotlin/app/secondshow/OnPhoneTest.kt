@@ -419,6 +419,8 @@ class OnPhoneTest {
         press(By.desc("Choose several")); SystemClock.sleep(800); press(By.textContains("S1 E2"))
         if (!phone.wait(Until.hasObject(By.desc("Rename")), 3000)) press(By.textContains("S1 E2"))
         shot("choosing")
+        // A slow phone may take the first press late, and the second one then undoes it.
+        if (!phone.wait(Until.hasObject(By.desc("Rename")), 4000)) press(By.textContains("S1 E2"))
         press(By.desc("Rename"))
         SystemClock.sleep(800)
         phone.wait(Until.findObject(By.clazz("android.widget.EditText")), 3000).text = "Renamed Film"
