@@ -124,6 +124,7 @@ jobs:
             grep "^package: name='io.github.wheezyturbo.secondshow' .*versionName='$VERSION'" <<< "$about"
             if grep -q '^application-debuggable' <<< "$about"; then echo "::error::$apk is a debug app."; exit 1; fi
             "${tools}zipalign" -c 4 "$apk"
+            for text in $(ls third-party/licences); do unzip -l "$apk" | grep -qF "assets/licences/$text" || { echo "::error::$apk lacks the licence text $text."; exit 1; }; done
           done
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Put it on the releases page

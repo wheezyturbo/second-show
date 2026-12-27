@@ -46,11 +46,13 @@ play Slow.Balloon 6; key KEYCODE_L 4; sleep 2; key KEYCODE_BACK
 play Paper.Boat 6; key KEYCODE_L 5; tap 1200 300; sleep 5; for i in 1 2 3 4; do shot film-$i; sleep .7; done
 tap 1200 300; sleep .4; shot controls-1; sleep 5; tap 1200 300; sleep .4; shot controls-2; sleep 4
 panel subtitles 2032 79; panel sound 2156 79; panel speed 364 1012; panel more 2284 79
+tap 1200 300; sleep .5; tap 2284 79; sleep 1.6; tap 1760 500; sleep 2; shot panel-picture; adb shell input keyevent KEYCODE_BACK; sleep .8
 key KEYCODE_L 1; tap 1200 300; sleep 5; shot storm; adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night no; home; tap 540 1900; sleep 1; shot library-light
 press "Night Train" && { sleep 4; shot folder-light; }; adb shell input keyevent KEYCODE_BACK; sleep 1; tap 540 1900
-press Settings && shot settings-light
+press Settings && { shot settings-light; press Looks && shot looks-light; }
 adb shell cmd uimode night yes; home; tap 540 1900; sleep 1; shot library-dark
-press "Night Train" && { sleep 4; shot folder-dark; }
+press "Night Train" && { sleep 4; shot folder-dark; }; adb shell input keyevent KEYCODE_BACK; sleep 1; tap 540 1900
+press Settings && { press Looks && shot looks-dark; }
 adb logcat -d | grep -aE 'FATAL|AndroidRuntime' | head -40 > "$OUT/crashes.txt"
 ls -la "$OUT"
