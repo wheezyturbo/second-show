@@ -277,8 +277,10 @@ class OnPhoneTest {
         press(By.desc("Settings"))
         SystemClock.sleep(900)
         shot("settings")
+        val list = By.textContains("Search the settings")
         for (part in listOf("Looks", "Playing", "Fingers and buttons", "Subtitles", "mpv")) {
-            press(By.text(part)); SystemClock.sleep(700); shot("settings-" + part.take(4).lowercase().trim()); phone.pressBack(); SystemClock.sleep(400)
+            press(By.text(part)); phone.wait(Until.gone(list), 5000); SystemClock.sleep(700)
+            shot("settings-" + part.take(4).lowercase().trim()); phone.pressBack(); phone.wait(Until.hasObject(list), 5000); SystemClock.sleep(300)
         }
         press(By.text("Fingers and buttons")); press(By.text("Move the buttons")); SystemClock.sleep(600); shot("keys")
         repeat(3) { phone.pressBack(); SystemClock.sleep(400) }
@@ -297,6 +299,11 @@ class OnPhoneTest {
         return n * 100 / 800
     }
 
+    private fun grey(): Boolean {
+        val b = inst.uiAutomation.takeScreenshot() ?: return false
+        return lit() > 20 && (0 until 40).all { i -> (6..14).all { j -> val p = b.getPixel(b.width * i / 40, b.height * j / 20); val (r, g, bl) = Triple(p shr 16 and 255, p shr 8 and 255, p and 255); maxOf(r, g, bl) - minOf(r, g, bl) < 40 } }
+    }
+
     @Test fun h_mpvTakesOver() {
         val f = film("h264-aac.mp4")
         try {
@@ -310,7 +317,8 @@ class OnPhoneTest {
             main { play.look() }
             assertTrue("mpv took over", until(25) { now.facts.way == Way.Mpv && now.facts.firstFrameMs >= 0 })
             assertTrue("kept the place", at in 4500..12000)
-            SystemClock.sleep(2500)
+            // This phone has no graphics chip, so its processor has to work out every shader first.
+            until(60) { SystemClock.sleep(500); lit() > 20 }
             say("anime4k: ${now.facts}, shaders ${main { play.setup.shading }}, lit ${lit()}%")
             main { play.mpv.lines().filter { "error" in it.lowercase() || "fail" in it.lowercase() }.take(12).forEach { say("  mpv: $it") } }
             shot("anime4k")
@@ -318,8 +326,8 @@ class OnPhoneTest {
             app.prefs.anime.value = Anime.Off
             app.prefs.saturation.value = -100f
             main { play.look(); play.picture() }
-            SystemClock.sleep(1500)
-            shot("filter-grey")
+            until(30) { SystemClock.sleep(500); grey() }
+            shot("filter-grey"); assertTrue("without colour", grey())
             app.prefs.saturation.value = 0f
             main { play.picture() }
             assertTrue("the chip gets it back", until(25) { now.facts.way != Way.Mpv && now.facts.firstFrameMs >= 0 })
@@ -406,7 +414,8 @@ class OnPhoneTest {
         val f = film("S01E02")
         val home = app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         app.startActivity(Intent(home).putExtra("page", "folder:" + f.folderId))
-        press(By.desc("Choose several")); press(By.textContains("S1 E2"))
+        press(By.desc("Choose several")); SystemClock.sleep(800); press(By.textContains("S1 E2"))
+        if (!phone.wait(Until.hasObject(By.desc("Rename")), 3000)) press(By.textContains("S1 E2"))
         shot("choosing")
         press(By.desc("Rename"))
         SystemClock.sleep(800)

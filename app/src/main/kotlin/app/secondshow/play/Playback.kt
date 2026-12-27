@@ -162,7 +162,8 @@ class Playback(
     /** The subtitle track the second set of renderers takes, and the first set leaves alone. */
     @Volatile private var secondFormat: Format? = null
     private val texts = ArrayList<Picky>()
-    private val secondsAt: List<Int> by lazy { (0 until chip.rendererCount).filter { chip.getRenderer(it) === texts[2] || chip.getRenderer(it) === texts[3] } }
+    /** The player wraps its renderers, so they are known by their place: the second set was put in last. */
+    private val secondsAt: List<Int> by lazy { (0 until chip.rendererCount).filter { chip.getRendererType(it) == C.TRACK_TYPE_TEXT }.takeLast(2) }
 
     private val renderers = object : NextRenderersFactory(app) {
         /** Two sets, for two subtitles at once. */

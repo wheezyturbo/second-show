@@ -23,7 +23,7 @@ if [ "$PART" = tests ]; then
   printf '[global]\nserver min protocol = SMB2\nmap to guest = never\nlog level = 1\n[films]\npath = /srv/films\nread only = yes\nvalid users = tester\n' | sudo tee /etc/samba/smb.conf
   sudo systemctl restart smbd || sudo smbd -D
   openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls.key -out /tmp/tls.crt -days 2 -subj /CN=10.0.2.2
-  rclone serve ftp /srv/films --addr 0.0.0.0:2121 --public-ip 10.0.2.2 --passive-port 30000-30050 --user tester --pass thrown-away --read-only &
+  /usr/bin/python3 -m pyftpdlib -p 2121 -u tester -P thrown-away -d /srv/films -n 10.0.2.2 -r 30000-30050 &
   rclone serve webdav /srv/films --addr 0.0.0.0:8080 --user tester --pass thrown-away --read-only &
   rclone serve webdav /srv/films --addr 0.0.0.0:8443 --user tester --pass thrown-away --read-only --cert /tmp/tls.crt --key /tmp/tls.key & } > "$P-servers.txt" 2>&1
   sleep 2; curl -s -u tester:thrown-away http://127.0.0.1:8080/ | head -c 200 >> "$P-servers.txt"
