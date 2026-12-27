@@ -51,6 +51,7 @@ import app.secondshow.ui.Key
 import app.secondshow.ui.Line
 import app.secondshow.ui.LocalHouse
 import app.secondshow.ui.LocalPrint
+import app.secondshow.ui.PaintChoice
 import app.secondshow.ui.Section
 import app.secondshow.ui.Slide
 import app.secondshow.ui.Switch
@@ -138,6 +139,11 @@ private fun options(app: App, activity: MainActivity, go: (String) -> Unit, onAs
     }
     toggle("Real black", prefs.black, "Dark parts switch the pixels off on OLED screens", "amoled oled theme")
     if (android.os.Build.VERSION.SDK_INT >= 31) toggle("The phone's own colours", prefs.phoneColours, "Taken from your wallpaper", "material you dynamic color theme")
+    option("Colour", "color theme accent paint palette") {
+        val hue by prefs.paint.live.collectAsState()
+        val phone by prefs.phoneColours.live.collectAsState()
+        PaintChoice(hue, phone) { prefs.phoneColours.value = false; prefs.paint.value = it }
+    }
     option("How films are listed", "grid list columns thumbnails chips resolution fps size date path new label") { ShowChoices(app) }
 
     page = "play"
@@ -262,8 +268,14 @@ private fun options(app: App, activity: MainActivity, go: (String) -> Unit, onAs
             runCatching { activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
         }
     }
+    option("New versions", "update release download github") { Line("New versions", detail = "Opens this app's page on GitHub, in your browser", icon = Icons.Restart) { page(activity, "/releases") } }
+    option("Ask or tell something", "issue bug feedback help source code github") { Line("Ask for something, or report a fault", detail = "On GitHub, where the source code is too", icon = Icons.Info) { page(activity, "/issues") } }
     option("Made with", "licence license open source") { Line("Made with", detail = "Second Show is free software under the GNU GPL 3", icon = Icons.Info) { go("settings:made") } }
     option("Version") { Hint("Version ${BuildConfig.VERSION_NAME}. No ads, no accounts, no tracking. It uses the internet only for links and network folders you open.") }
+}
+
+private fun page(activity: MainActivity, what: String) {
+    runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://github.com/wheezyturbo/second-show$what"))) }
 }
 
 private fun again(activity: MainActivity) {

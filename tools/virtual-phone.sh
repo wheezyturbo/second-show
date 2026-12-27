@@ -17,7 +17,7 @@ if [ "$API" -ge 29 ]; then adb shell content call --uri content://media --method
 else adb shell 'find /sdcard/Movies -type f | while read f; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$f" > /dev/null; done'; fi
 sleep 5
 # Three other computers, all of them this one. A virtual phone reaches it at 10.0.2.2.
-if [ "$PART" = tests ]; then
+if :; then
   { sudo mkdir -p /srv/films && sudo cp -r "/tmp/films/Some Show" /srv/films/ && sudo cp /tmp/films/Formats/{wmv2-wma.wmv,hevc-hdr10-eac3.mkv,h264-aac.mp4} /srv/films/ && sudo chmod -R a+rX /srv/films
   sudo useradd -M tester; printf 'thrown-away\nthrown-away\n' | sudo smbpasswd -s -a tester
   printf '[global]\nserver min protocol = SMB2\nmap to guest = never\nlog level = 1\n[films]\npath = /srv/films\nread only = yes\nvalid users = tester\n' | sudo tee /etc/samba/smb.conf
@@ -25,8 +25,8 @@ if [ "$PART" = tests ]; then
   openssl req -x509 -newkey rsa:2048 -nodes -keyout /tmp/tls.key -out /tmp/tls.crt -days 2 -subj /CN=10.0.2.2
   /usr/bin/python3 -m pyftpdlib -p 2121 -u tester -P thrown-away -d /srv/films -n 10.0.2.2 -r 30000-30050 &
   rclone serve webdav /srv/films --addr 0.0.0.0:8080 --user tester --pass thrown-away --read-only &
-  rclone serve webdav /srv/films --addr 0.0.0.0:8443 --user tester --pass thrown-away --read-only --cert /tmp/tls.crt --key /tmp/tls.key & } > "$P-servers.txt" 2>&1
-  sleep 2; curl -s -u tester:thrown-away http://127.0.0.1:8080/ | head -c 200 >> "$P-servers.txt"
+  rclone serve webdav /srv/films --addr 0.0.0.0:8443 --user tester --pass thrown-away --read-only --cert /tmp/tls.crt --key /tmp/tls.key & } > "$P-$PART-servers.txt" 2>&1
+  sleep 2; curl -s -u tester:thrown-away http://127.0.0.1:8080/ | head -c 200 >> "$P-$PART-servers.txt"
 fi
 D=$(find apks/debug -name '*x86_64*.apk'); T=$(find apks/androidTest -name '*.apk'); R=$(find apks/release -name '*x86_64*.apk')
 if [ "$PART" = tests ]; then
@@ -50,4 +50,5 @@ for f in av1-hdr10 hevc-hdr10 xvid h264-10bit; do
   adb exec-out screencap -p > "$P-release-$f.png"; adb shell dumpsys SurfaceFlinger > "$P-layers-$f.txt"
 done
 adb logcat -d | grep -aE 'FATAL|AndroidRuntime|SecondShow' | head -100 > "$P-release-crashes.txt"
+timeout 400 python3 tools/release-check.py "$P" "$ID" > "$P-release-check.txt" 2>&1 || true
 bash tools/compare.sh "$API" "$(id av1-hdr10)" "$(id S01E01)" || true
