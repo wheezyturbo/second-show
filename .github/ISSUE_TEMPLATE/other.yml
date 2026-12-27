@@ -1,0 +1,15 @@
+name: Something else is wrong
+description: The library, gestures, settings, a crash
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happens, and what you expected }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: How to make it happen again }
+  - type: input
+    id: phone
+    attributes: { label: Phone, Android version and Second Show version, placeholder: "Pixel 8, Android 16, 0.1.0" }
+    validations: { required: true }

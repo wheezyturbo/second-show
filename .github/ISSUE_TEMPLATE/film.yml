@@ -1,0 +1,18 @@
+name: A film won't play, or plays badly
+description: No picture, no sound, stutter, wrong colours, missing subtitles
+labels: [film]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happens, placeholder: "The picture is black, but the sound plays." }
+    validations: { required: true }
+  - type: textarea
+    id: check
+    attributes:
+      label: Playback check
+      description: While the film is open, go to More, then Playback check, and press Copy it. Paste it here.
+      render: text
+    validations: { required: true }
+  - type: input
+    id: elsewhere
+    attributes: { label: Does it play in another app, placeholder: "Yes, in VLC" }
