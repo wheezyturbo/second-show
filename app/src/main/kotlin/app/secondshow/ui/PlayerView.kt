@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,7 +76,15 @@ data class GlassState(
     val battery: Int = -1,
     val live: Boolean = false,
     val canPip: Boolean = true,
-    val sideInset: Boolean = false,
+    val top: List<GlassKey> = listOf(GlassKey.Subtitles, GlassKey.Sound, GlassKey.More),
+    val left: List<GlassKey> = listOf(GlassKey.Lock, GlassKey.Speed),
+    val right: List<GlassKey> = listOf(GlassKey.Pip, GlassKey.Rotate, GlassKey.Fit),
+    /** Keys whose work is on right now, and words that stand beside a key. */
+    val lit: Set<GlassKey> = emptySet(),
+    val beside: Map<GlassKey, String> = emptyMap(),
+    val totalTime: Boolean = false,
+    val thinLine: Boolean = false,
+    val repeatOne: Boolean = false,
 )
 
 /** What a finger is doing right now, drawn large. */
@@ -96,14 +106,10 @@ interface GlassDoor {
     fun scrubStart()
     fun scrubTo(ms: Long)
     fun scrubEnd()
-    fun subtitles()
-    fun sound()
-    fun speed()
-    fun more()
     fun lock(on: Boolean)
-    fun fit()
-    fun rotate()
-    fun pip()
+    fun key(key: GlassKey)
+    fun hold(key: GlassKey)
+    fun flipTime()
 }
 
 private val Light = Color(0xFFF3F7F1)
@@ -113,6 +119,7 @@ private fun TextStyle.lit() = copy(shadow = Shadow(Color(0xB3000000), Offset(0f,
 @Composable
 fun Glass(state: GlassState, position: () -> Long, buffered: () -> Long, feel: Feel?, pad: PaddingValues, door: GlassDoor) {
     val print = LocalPrint.current
+    val paper = paperFor(state.paperId)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth > maxHeight
         val edge = if (wide) 20.dp else 8.dp
@@ -134,9 +141,7 @@ fun Glass(state: GlassState, position: () -> Long, buffered: () -> Long, feel: F
                         if (state.wallClock.isNotEmpty()) Words(state.wallClock, print.clock.lit(), color = Soft, lines = 1)
                         if (state.battery >= 0) Words("${state.battery}%", print.clock.lit(), Modifier.padding(start = 12.dp, end = 8.dp), color = if (state.battery <= 15) LocalHouse.current.alarm else Soft, lines = 1)
                     }
-                    IconKey(Icons.Subtitles, "Subtitles", tint = Light, onClick = door::subtitles)
-                    IconKey(Icons.Sound, "Sound and audio track", tint = Light, onClick = door::sound)
-                    IconKey(Icons.More, "More", tint = Light, onClick = door::more)
+                    KeyRow(state.top, state, door, Modifier.widthIn(max = this@BoxWithConstraints.maxWidth * (if (wide) 0.6f else 0.56f)))
                 }
 
                 Row(Modifier.align(Alignment.Center), horizontalArrangement = Arrangement.spacedBy(if (wide) 44.dp else 26.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -158,23 +163,15 @@ fun Glass(state: GlassState, position: () -> Long, buffered: () -> Long, feel: F
                             state.chapterAt(position)?.let {
                                 Words("  ·  $it", print.small.lit(), Modifier.weight(1f), color = Soft, lines = 1)
                             } ?: Spacer(Modifier.weight(1f))
-                            Clock({ "−" + clock((state.durationMs - position()).coerceAtLeast(0)) }, print.clock.lit(), Soft)
+                            Box(Modifier.press(label = "Show the other time", corner = 6.dp, onClick = door::flipTime).padding(vertical = 4.dp)) {
+                                Clock({ if (state.totalTime) clock(state.durationMs) else "−" + clock((state.durationMs - position()).coerceAtLeast(0)) }, print.clock.lit(), Soft)
+                            }
                         }
                         Timeline(state, position, buffered, Modifier.padding(horizontal = 12.dp), door)
                     }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        IconKey(Icons.Lock, "Lock the screen", tint = Light, onClick = { door.lock(true) })
-                        Row(
-                            Modifier.height(48.dp).press(label = "Speed", onClick = door::speed).padding(horizontal = 10.dp).semantics { contentDescription = "Speed ${speedName(state.speed)}" },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Glyph(Icons.Speed, Light)
-                            if (state.speed != 1f) Words(speedName(state.speed), print.clock.lit(), Modifier.padding(start = 6.dp), color = Light, lines = 1)
-                        }
-                        Spacer(Modifier.weight(1f))
-                        if (state.canPip) IconKey(Icons.Pip, "Small window", tint = Light, onClick = door::pip)
-                        IconKey(Icons.Rotate, "Turn", tint = Light, onClick = door::rotate)
-                        IconKey(Icons.Fit, "Fit or fill", tint = Light, onClick = door::fit)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        KeyRow(state.left, state, door, Modifier.weight(1f, fill = false))
+                        KeyRow(state.right, state, door, Modifier.weight(1f, fill = false))
                     }
                 }
             }
@@ -188,8 +185,33 @@ fun Glass(state: GlassState, position: () -> Long, buffered: () -> Long, feel: F
                 Words("Unlock", print.title, Modifier.padding(start = 10.dp), color = Light)
             }
         }
+        if (state.thinLine && !state.shown && !state.locked && !state.live && state.durationMs > 0) {
+            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(2.dp)) { drawRect(paper, size = Size(size.width * position() / state.durationMs, size.height)) }
+        }
         if (state.waiting && !state.shown) Reel(Modifier.align(Alignment.Center).size(64.dp), Light)
         FeelLayer(feel, pad)
+    }
+}
+
+/** A row of keys. When someone puts more on it than fit, it slides. */
+@Composable
+private fun KeyRow(keys: List<GlassKey>, state: GlassState, door: GlassDoor, modifier: Modifier) {
+    val print = LocalPrint.current
+    val lamp = paperFor(state.paperId)
+    Row(modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+        keys.forEach { k ->
+            if (k == GlassKey.Pip && !state.canPip) return@forEach
+            val on = k in state.lit
+            val words = state.beside[k]
+            Row(
+                Modifier.height(48.dp).widthIn(min = 48.dp).press(corner = 24.dp, onHold = { door.hold(k) }) { if (k == GlassKey.Lock) door.lock(true) else door.key(k) }
+                    .padding(horizontal = 10.dp).semantics { contentDescription = k.label + (words?.let { " $it" } ?: ""); if (on) stateDescription = "On" },
+                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Glyph(if (k == GlassKey.Repeat && state.repeatOne) Icons.RepeatOne else k.icon(), if (on) lamp else Light)
+                if (words != null) Words(words, print.clock.lit(), Modifier.padding(start = 6.dp), color = if (on) lamp else Light, lines = 1)
+            }
+        }
     }
 }
 

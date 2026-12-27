@@ -360,8 +360,10 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         return null
     }
 
+    fun plain() = live { if (loaded) ownWords() }
+
     private fun ownWords() {
-        painted = kind(MPVLib.getPropertyString("sid"))?.let { it in styled || it in pictures } == true
+        painted = kind(MPVLib.getPropertyString("sid"))?.let { it in styled && !setup.plainWords || it in pictures } == true
         paintedSecond = kind(MPVLib.getPropertyString("secondary-sid"))?.let { it in pictures } == true
         MPVLib.setPropertyBoolean("sub-visibility", painted)
         MPVLib.setPropertyBoolean("secondary-sub-visibility", paintedSecond)

@@ -35,9 +35,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.secondshow.App
 import app.secondshow.BuildConfig
+import app.secondshow.data.Channels
 import app.secondshow.data.Desk
+import app.secondshow.data.Edge
+import app.secondshow.data.Lean
+import app.secondshow.data.Watching
 import app.secondshow.model.clock
+import app.secondshow.ui.Chips
 import app.secondshow.ui.Choices
+import app.secondshow.ui.Colours
+import app.secondshow.ui.Hint
 import app.secondshow.ui.Icons
 import app.secondshow.ui.Key
 import app.secondshow.ui.Line
@@ -54,7 +61,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun Panels(panel: Panel, app: App, activity: PlayerActivity, now: Now, position: () -> Long, go: (Panel?) -> Unit) = when (panel) {
-    Panel.Subtitles -> SubtitlePanel(app, now)
+    Panel.Subtitles -> SubtitlePanel(app, now, go)
+    Panel.Words -> WordsPanel(app)
+    Panel.Picture -> PicturePanel(app, now)
+    Panel.Shape -> ShapePanel(app, activity.screen)
+    Panel.Engine -> EnginePanel(app, activity, now)
     Panel.Sound -> SoundPanel(app, now)
     Panel.Speed -> SpeedPanel(app, now)
     Panel.More -> MorePanel(app, activity, now, position, go)
@@ -65,28 +76,102 @@ fun Panels(panel: Panel, app: App, activity: PlayerActivity, now: Now, position:
 }
 
 @Composable
-private fun Page(content: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) { content() }
+fun Page(content: @Composable () -> Unit) = Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) { content() }
 
 private fun offset(ms: Int): String = if (ms == 0) "in step" else (if (ms > 0) "+" else "−") + "${kotlin.math.abs(ms) / 1000}.${(kotlin.math.abs(ms) % 1000 / 10).toString().padStart(2, '0')} s"
 
 @Composable
-private fun SubtitlePanel(app: App, now: Now) = Page {
+private fun SubtitlePanel(app: App, now: Now, go: (Panel?) -> Unit) = Page {
+    val scope = rememberCoroutineScope()
+    val play = app.playback
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> scope.launch { uris.forEach { play.addSubtitle(it) } } }
+    Section("Subtitles")
+    val main = now.subtitles.firstOrNull { it.selected && !it.second }
+    Line("Off", chosen = main == null) { play.pickSubtitle(null) }
+    now.subtitles.forEach { t -> Line(t.label, detail = t.detail.ifEmpty { null }, chosen = t.id == main?.id) { play.pickSubtitle(t.id) } }
+    Line("Add a file", detail = "SRT, ASS or VTT", icon = Icons.Plus) { runCatching { pick.launch(arrayOf("*/*")) } }
+    if (main != null && now.subtitles.size > 1) {
+        Section("A second one, at the same time")
+        val second = now.subtitles.firstOrNull { it.second }
+        Line("None", chosen = second == null) { play.pickSecond(null) }
+        now.subtitles.filter { it.id != main.id }.forEach { t -> Line(t.label, detail = t.detail.ifEmpty { null }, chosen = t.id == second?.id) { play.pickSecond(t.id) } }
+        if (second != null) {
+            val under by app.prefs.secondUnder.live.collectAsState()
+            Choices(listOf(false to "At the top", true to "Above the first"), under, Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) { app.prefs.secondUnder.value = it }
+        }
+    }
+    Section("Timing")
+    var delay by remember(now.film?.key) { mutableIntStateOf(play.subDelay()) }
+    Slide("Earlier or later", delay / 1000f, -10f..10f, 0.05f, offset(delay), rest = 0f) { delay = Math.round(it * 20) * 50; play.subDelay(delay) }
+    var speed by remember(now.film?.key) { androidx.compose.runtime.mutableFloatStateOf(play.subSpeed()) }
+    Slide("Slower or faster", speed, 0.9f..1.1f, 0.001f, "%.1f%%".format(speed * 100), rest = 1f) { speed = Math.round(it * 1000) / 1000f; play.subSpeed(speed) }
+    Chips(listOf(1f to "100%", 25f / 23.976f to "24 to 25 fps", 23.976f / 25f to "25 to 24 fps"), { kotlin.math.abs(it - speed) < 0.0006f }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) { speed = it; play.subSpeed(it) }
+    Hint("Use the second slide when words start in step and drift away by the end.")
+    Line("How they look", detail = "Font, colour, size and place", icon = Icons.Letters) { go(Panel.Words) }
+}
+
+/** The look of plain subtitles, for every film. */
+@Composable
+fun WordsPanel(app: App) = Page { WordsChoices(app) }
+
+@Composable
+fun WordsChoices(app: App) {
     val prefs = app.prefs
     val scope = rememberCoroutineScope()
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { app.playback.addSubtitle(uri) } }
-    Section("Subtitles")
-    Line("Off", chosen = now.subtitles.none { it.selected }) { app.playback.pickSubtitle(null) }
-    now.subtitles.forEach { t -> Line(t.label, detail = t.detail.ifEmpty { null }, chosen = t.selected) { app.playback.pickSubtitle(t.id) } }
-    Line("Add a file", detail = "SRT, ASS or VTT", icon = Icons.Plus) { runCatching { pick.launch(arrayOf("*/*")) } }
-    var delay by remember(now.film?.key) { mutableIntStateOf(app.playback.subDelay()) }
-    Slide("Timing", delay / 1000f, -10f..10f, 0.05f, offset(delay), rest = 0f) { delay = Math.round(it * 20) * 50; app.playback.subDelay(delay) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wide = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+    Section("How subtitles look")
     val size by prefs.subSize.live.collectAsState()
-    Slide("Size", size, 0.5f..2.2f, 0.05f, "${Math.round(size * 100)}%", rest = 1f) { prefs.subSize.value = it }
+    Slide("Size", size, 0.5f..2.5f, 0.05f, "${Math.round(size * 100)}%", rest = 1f) { prefs.subSize.value = it }
     val lift by prefs.subLift.live.collectAsState()
-    Slide("Height", lift, 0f..0.4f, 0.01f, "${Math.round(lift * 100)}%") { prefs.subLift.value = it }
+    Slide("Height", lift, 0f..0.85f, 0.01f, "${Math.round(lift * 100)}%") { prefs.subLift.value = it }
+    var fonts by remember { mutableStateOf(app.playback.setup.fonts.listFiles()?.sortedBy { it.name }.orEmpty()) }
+    val font by prefs.subFont.live.collectAsState()
+    val addFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            uris.forEach { u ->
+                runCatching {
+                    val raw = context.contentResolver.openInputStream(u)!!.use { it.readBytes() }
+                    val name = FontFiles.family(raw) ?: return@runCatching
+                    val file = java.io.File(app.playback.setup.fonts, name.replace(Regex("[^A-Za-z0-9 _-]"), "_") + "-" + Integer.toHexString(raw.contentHashCode()).take(4) + ".ttf")
+                    file.writeBytes(raw)
+                    android.graphics.Typeface.createFromFile(file)
+                    prefs.subFont.value = file.path
+                }
+            }
+            fonts = app.playback.setup.fonts.listFiles()?.sortedBy { it.name }.orEmpty()
+        }
+    }
+    Words("Font", LocalPrint.current.title, Modifier.padding(start = 20.dp, top = 8.dp))
+    Chips(listOf("" to "The phone's") + fonts.map { it.path to it.name.substringBeforeLast('-').substringBeforeLast(".ttf") } + ("+" to "Add a font"), { it == font }, wide, onHold = { p ->
+        fonts.firstOrNull { it.path == p }?.let { it.delete(); if (font == p) prefs.subFont.value = ""; fonts = fonts - it }
+    }) { if (it == "+") runCatching { addFont.launch(arrayOf("*/*")) } else prefs.subFont.value = it }
+    if (fonts.isNotEmpty()) Hint("Hold a font to take it away.")
     val bold by prefs.subBold.live.collectAsState()
     Switch("Bold", bold) { prefs.subBold.value = it }
-    Words("Styled and picture subtitles keep the look their film gave them.", LocalPrint.current.small, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim)
+    val italic by prefs.subItalic.live.collectAsState()
+    Switch("Slanted", italic) { prefs.subItalic.value = it }
+    val lean by prefs.subLean.live.collectAsState()
+    Choices(listOf(Lean.Left to "Left", Lean.Middle to "Middle", Lean.Right to "Right"), lean, wide) { prefs.subLean.value = it }
+    val colour by prefs.subColour.live.collectAsState()
+    Colours("Words", colour) { prefs.subColour.value = it }
+    val edge by prefs.subEdge.live.collectAsState()
+    Spacer(Modifier.height(8.dp))
+    Choices(listOf(Edge.Outline to "Outline", Edge.Shadow to "Shadow", Edge.Box to "Box", Edge.None to "Bare"), edge, wide) { prefs.subEdge.value = it }
+    if (edge == Edge.Outline || edge == Edge.Shadow) {
+        val width by prefs.subEdgeWidth.live.collectAsState()
+        Slide(if (edge == Edge.Outline) "Outline" else "Shadow", width, 0.2f..3f, 0.1f, "${Math.round(width * 100)}%", rest = 1f) { prefs.subEdgeWidth.value = it }
+        val c by prefs.subEdgeColour.live.collectAsState()
+        Colours(if (edge == Edge.Outline) "Outline colour" else "Shadow colour", c) { prefs.subEdgeColour.value = it }
+    }
+    if (edge == Edge.Box) {
+        val c by prefs.subBoxColour.live.collectAsState()
+        Colours("Box colour", c) { prefs.subBoxColour.value = it }
+        Slide("How solid", (c ushr 24) / 255f, 0.1f..1f, 0.05f, "${Math.round((c ushr 24) / 2.55f)}%") { prefs.subBoxColour.value = c and 0xFFFFFF or (Math.round(it * 255) shl 24) }
+    }
+    val plain by prefs.subPlain.live.collectAsState()
+    Switch("Give styled subtitles this look too", plain, detail = "ASS subtitles lose their own fonts, colours and places") { prefs.subPlain.value = it; app.playback.plainWords() }
+    Hint("Styled and picture subtitles otherwise keep the look their film gave them.")
 }
 
 @Composable
@@ -96,6 +181,9 @@ private fun SoundPanel(app: App, now: Now) = Page {
     Section("Sound")
     if (now.audio.isEmpty()) Words("This film has no sound.", LocalPrint.current.body, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim)
     now.audio.forEach { t -> Line(t.label, detail = t.detail.ifEmpty { null }, chosen = t.selected) { play.pickAudio(t.id) } }
+    val scope = rememberCoroutineScope()
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) scope.launch { play.addSound(uri) } }
+    Line("Add a sound file", detail = "Another language or a commentary, in a file of its own", icon = Icons.Plus) { runCatching { pick.launch(arrayOf("audio/*", "video/*", "application/octet-stream")) } }
     if (play.desk.available) {
         val desk by prefs.desk.live.collectAsState()
         Spacer(Modifier.height(10.dp))
@@ -104,7 +192,7 @@ private fun SoundPanel(app: App, now: Now) = Page {
             when (desk) {
                 Desk.Plain -> "The sound as the film made it."
                 Desk.Voices -> "Speech comes forward, rumble steps back."
-                Desk.Night -> "Loud parts go quiet and whispers come up."
+                Desk.Night -> "Loud parts go quiet and whispers come up. Evens out films that swing between the two."
             },
             LocalPrint.current.small, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim,
         )
@@ -113,8 +201,12 @@ private fun SoundPanel(app: App, now: Now) = Page {
         val treble by prefs.treble.live.collectAsState()
         Slide("Treble", treble, -10f..10f, 1f, db(treble), rest = 0f) { prefs.treble.value = it; play.applyDesk() }
     }
+    val channels by prefs.channels.live.collectAsState()
+    Section("Which ear")
+    Choices(listOf(Channels.Film to "As made", Channels.Mono to "One for both", Channels.Stereo to "Two", Channels.Swapped to "Swapped"), channels, Modifier.padding(horizontal = 20.dp)) { prefs.channels.value = it; play.mpvLive { play.setup.sound() } }
+    Section("Timing")
     var late by remember(now.film?.key) { mutableIntStateOf(play.audioDelay()) }
-    Slide("Timing", late / 1000f, -2f..2f, 0.05f, offset(late), rest = 0f) { late = Math.round(it * 20) * 50; play.audioDelay(late) }
+    Slide("Earlier or later", late / 1000f, -2f..2f, 0.05f, offset(late), rest = 0f) { late = Math.round(it * 20) * 50; play.audioDelay(late) }
     val silence by prefs.skipSilence.live.collectAsState()
     Switch("Skip silence", silence, detail = "Jumps over quiet gaps in talks and lessons") { play.skipSilence(it) }
 }
@@ -126,7 +218,12 @@ private fun SpeedPanel(app: App, now: Now) = Page {
     val prefs = app.prefs
     Section("Speed")
     Slide("Playing at", now.speed, 0.25f..4f, 0.05f, speedName(now.speed), rest = 1f) { app.playback.speed(it) }
-    Choices(listOf(0.75f, 1f, 1.25f, 1.5f, 2f).map { it to speedName(it) }, now.speed, Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) { app.playback.speed(it) }
+    val text by prefs.speeds.live.collectAsState()
+    val speeds = text.split(',').mapNotNull { it.toFloatOrNull() }.distinct().sorted()
+    Chips(speeds.map { it to speedName(it) }, { it == now.speed }, Modifier.padding(horizontal = 20.dp, vertical = 6.dp), onHold = { v -> if (speeds.size > 1) prefs.speeds.value = (speeds - v).joinToString(",") }) { app.playback.speed(it) }
+    if (now.speed !in speeds) Line("Keep ${speedName(now.speed)} in this row", icon = Icons.Plus) { prefs.speeds.value = (speeds + now.speed).sorted().joinToString(",") } else Hint("Hold a speed to take it out of the row.")
+    val pitch by prefs.keepPitch.live.collectAsState()
+    Switch("Keep voices at their own pitch", pitch) { app.playback.keepPitch(it) }
     val keep by prefs.keepSpeed.live.collectAsState()
     Switch("Keep this speed for every film", keep) { prefs.keepSpeed.value = it }
     val hold by prefs.holdSpeed.live.collectAsState()
@@ -136,7 +233,6 @@ private fun SpeedPanel(app: App, now: Now) = Page {
 @Composable
 private fun MorePanel(app: App, activity: PlayerActivity, now: Now, position: () -> Long, go: (Panel?) -> Unit) = Page {
     val play = app.playback
-    val scope = rememberCoroutineScope()
     Section(now.film?.name?.title ?: "More")
     Line("Start again", icon = Icons.Restart) { play.startOver(); go(null) }
     if (now.chapters.isNotEmpty()) Line("Chapters", detail = "${now.chapters.size} in this film", icon = Icons.List) { go(Panel.Chapters) }
@@ -145,20 +241,19 @@ private fun MorePanel(app: App, activity: PlayerActivity, now: Now, position: ()
         when { now.loop == null -> "Loop a part"; now.loop.second == null -> "End the loop here"; else -> "Stop looping" },
         detail = now.loop?.let { (a, b) -> clock(a) + (b?.let { " to " + clock(it) } ?: " to …") }, icon = Icons.Loop,
     ) { play.loop(); go(null) }
+    Line("Picture and Anime4K", detail = "Colours, sharper anime, mirror", icon = Icons.Wand) { go(Panel.Picture) }
+    Line("Shape and zoom", icon = Icons.Shape) { go(Panel.Shape) }
     if (Build.VERSION.SDK_INT >= 29) {
-        Line("Save this frame", detail = "To Pictures", icon = Icons.Camera) {
-            go(null)
-            scope.launch {
-                val ok = snap(activity, activity.screen.surface, now.videoWidth, now.videoHeight, now.film?.name?.title ?: "Frame", position())
-                play.note(if (ok) "Frame saved to Pictures" else "This frame couldn't be saved")
-            }
-        }
+        Line("Save this frame", detail = "To Pictures", icon = Icons.Camera) { go(null); activity.saveFrame(false) }
+        if (now.subtitles.any { it.selected }) Line("Save it with its subtitles", icon = Icons.Subtitles) { go(null); activity.saveFrame(true) }
     }
+    Line("One frame on", detail = "Stops the film and moves it by a single frame", icon = Icons.StepOn) { play.step(true) }
+    Line("One frame back", icon = Icons.StepBack) { play.step(false) }
+    Line("Sound only", detail = "Puts the film away and keeps playing", icon = Icons.Ears) { go(null); activity.ears() }
     val asleep by play.sleepAt.collectAsState()
     Line("Sleep timer", detail = asleep?.let { if (it == 0L) "At the end of this film" else "Stops at " + android.text.format.DateFormat.getTimeFormat(activity).format(it) }, icon = Icons.Moon) { go(Panel.Sleep) }
-    var own by remember(now.film?.key, now.facts.way) { mutableStateOf(play.ownDecoder) }
-    Switch("Play in software", own, detail = "Only if the picture looks broken. Uses more battery.") { own = it; play.decoder(it) }
-    Line("Playback check", detail = "What your phone is doing with this film", icon = Icons.Chip) { go(Panel.Facts) }
+    Line("Engine", detail = when (now.facts.way) { Way.Mpv -> "mpv plays this film"; Way.Chip -> "The video chip plays this film"; else -> "This film plays in software" }, icon = Icons.Chip) { go(Panel.Engine) }
+    Line("Playback check", detail = "What your phone is doing with this film", icon = Icons.Bars) { go(Panel.Facts) }
 }
 
 @Composable
@@ -181,6 +276,10 @@ private fun QueuePanel(app: App, now: Now, done: () -> Unit) {
             Line(listOfNotNull(f.name.episodeLabel, f.name.title).joinToString("  "), detail = f.durationMs.takeIf { it > 0 }?.let(::clock), chosen = i == at) { app.playback.jump(i); done() }
         }
         item {
+            val watching by app.prefs.watching.live.collectAsState()
+            Choices(listOf(Watching.Next to "Straight on", Watching.One to "Repeat this", Watching.All to "Repeat all"), watching, Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) { app.playback.watching(it) }
+            val mixed by app.prefs.shuffle.live.collectAsState()
+            Switch("Any order", mixed) { app.playback.shuffle(it) }
             val auto by app.prefs.autoNext.live.collectAsState()
             Switch("Play the next one by itself", auto) { app.playback.autoNext(it) }
             Spacer(Modifier.height(16.dp))

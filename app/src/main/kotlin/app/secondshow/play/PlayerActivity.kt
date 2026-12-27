@@ -58,25 +58,31 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.Player
 import app.secondshow.App
 import app.secondshow.House
+import app.secondshow.data.Anime
 import app.secondshow.data.Frame
 import app.secondshow.data.Leaving
 import app.secondshow.data.Prefs
+import app.secondshow.data.Turning
+import app.secondshow.data.Watching
 import app.secondshow.library.Subtitles
 import app.secondshow.model.Film
 import app.secondshow.model.quality
 import app.secondshow.ui.Feel
 import app.secondshow.ui.Glass
 import app.secondshow.ui.GlassDoor
+import app.secondshow.ui.GlassKey
 import app.secondshow.ui.GlassState
 import app.secondshow.ui.Icons
 import app.secondshow.ui.Key
 import app.secondshow.ui.LocalPrint
 import app.secondshow.ui.Sheet
 import app.secondshow.ui.Words
+import app.secondshow.ui.speedName
+import `is`.xyz.mpv.MPVLib
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-enum class Panel { Subtitles, Sound, Speed, More, Chapters, Queue, Facts, Sleep }
+enum class Panel { Subtitles, Words, Sound, Speed, More, Chapters, Queue, Facts, Sleep, Picture, Shape, Engine }
 
 class PlayerActivity : ComponentActivity() {
     private val app get() = application as App
@@ -88,7 +94,16 @@ class PlayerActivity : ComponentActivity() {
     /** Which opening this screen belongs to. It may only close that one. */
     private var mine = 0
 
+    /** What other apps get back when they opened a film here and asked how it went. */
+    private var asked = false
+
     override fun finish() {
+        if (asked) {
+            val at = play.player.currentPosition
+            val all = play.length()
+            val over = play.now.value.ended
+            setResult(RESULT_OK, Intent("app.secondshow.result").setData(intent.data).putExtra("position", if (over) 0 else at.toInt()).putExtra("duration", all.toInt()).putExtra("end_by", if (over) "playback_completion" else "user"))
+        }
         leave()
         super.finish()
     }
@@ -108,7 +123,7 @@ class PlayerActivity : ComponentActivity() {
         }
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            hide(if (app.prefs.systemBars.value) WindowInsetsCompat.Type.navigationBars() else WindowInsetsCompat.Type.systemBars())
         }
         screen = FilmScreen(this)
         if (saved == null) take(intent)
@@ -128,16 +143,24 @@ class PlayerActivity : ComponentActivity() {
         }
 
         override fun onMediaItemTransition(item: androidx.media3.common.MediaItem?, reason: Int) {
-            screen.unzoom()
+            screen.unzoom(app.prefs.zoom.value)
         }
 
         override fun onPlayWhenReadyChanged(on: Boolean, reason: Int) {
-            awake(on)
+            awake(on || app.prefs.stayAwake.value)
             pictureParams()
         }
 
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_ENDED && !play.player.hasNextMediaItem() && small) finish()
+            if (state == Player.STATE_ENDED && !play.player.hasNextMediaItem() && (small || app.prefs.closeAtEnd.value)) finish()
+        }
+    }
+
+    fun saveFrame(withWords: Boolean) {
+        val n = play.now.value
+        app.scope.launch {
+            val ok = snap(this@PlayerActivity, screen, n.videoWidth, n.videoHeight, n.film?.name?.title ?: "Frame", play.player.currentPosition, withWords)
+            play.note(if (ok) "Frame saved to Pictures" else "This frame couldn't be saved")
         }
     }
 
@@ -169,7 +192,17 @@ class PlayerActivity : ComponentActivity() {
             val size = runCatching { contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } }.getOrNull() ?: 0L
             Film(if (size > 0) "$name|$size" else text, text, name, size = size.coerceAtLeast(0))
         }
-        play.open(film)
+        // The names other players use for these, so apps that know them need nothing new.
+        val from = intent.getIntExtra("position", -1).toLong().takeIf { it >= 0 } ?: intent.getLongExtra("position", -1L)
+        val headers = intent.getStringArrayExtra("headers")?.toList()?.chunked(2)?.filter { it.size == 2 }?.associate { it[0] to it[1] }.orEmpty()
+        @Suppress("DEPRECATION") val list = (intent.getParcelableArrayExtra("video_list") ?: intent.getParcelableArrayExtra("playlist"))?.mapNotNull { it as? Uri }.orEmpty()
+        val names = intent.getStringArrayExtra("video_list.name")
+        val all = if (list.any { it == uri }) list.mapIndexed { i, u -> if (u == uri) film else Film(u.toString(), u.toString(), names?.getOrNull(i) ?: Subtitles.nameOf(this, u)) } else listOf(film)
+        asked = callingActivity != null || intent.getBooleanExtra("return_result", false)
+        play.open(film, all, at = if (from == 0L) -1 else from, headers = headers)
+        @Suppress("DEPRECATION") val subs = intent.getParcelableArrayExtra("subs")?.mapNotNull { it as? Uri }.orEmpty()
+        @Suppress("DEPRECATION") val on = intent.getParcelableArrayExtra("subs.enable")?.mapNotNull { it as? Uri }.orEmpty()
+        if (subs.isNotEmpty()) app.scope.launch { delay(400); (subs.filter { it !in on } + on).forEach { play.addSubtitle(it, quiet = true) } }
         mine = play.opened
         awake(true)
     }
@@ -179,7 +212,13 @@ class PlayerActivity : ComponentActivity() {
     /** Turns the phone to suit the film: wide films lie down, tall ones stand up. */
     private fun face(w: Int, h: Int) {
         if (w <= 0 || h <= 0 || turned) return
-        val want = if (w >= h) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+        val want = when (app.prefs.turning.value) {
+            Turning.Film -> if (w >= h) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            Turning.Wide -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            Turning.Tall -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            Turning.Phone -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            Turning.Free -> ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        }
         if (requestedOrientation != want) requestedOrientation = want
     }
 
@@ -233,8 +272,9 @@ class PlayerActivity : ComponentActivity() {
         super.onStart()
         visible = true
         mine = play.opened
+        earsOnly = false
         play.soundOnly(false)
-        awake(play.player.playWhenReady)
+        awake(play.player.playWhenReady || app.prefs.stayAwake.value)
     }
 
     override fun onStop() {
@@ -243,7 +283,15 @@ class PlayerActivity : ComponentActivity() {
         play.remember()
         if (isFinishing) return
         // Locking the phone or going home. A picture nobody can see isn't decoded.
-        if (app.prefs.leaving.value == Leaving.KeepSound && !small) play.soundOnly(true) else play.player.pause()
+        if ((app.prefs.leaving.value == Leaving.KeepSound || earsOnly) && !small) play.soundOnly(true) else play.player.pause()
+    }
+
+    private var earsOnly = false
+
+    /** Puts the film away and keeps its sound. */
+    fun ears() {
+        earsOnly = true
+        moveTaskToBack(true)
     }
 
     override fun onDestroy() {
@@ -254,14 +302,38 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onKeyDown(code: Int, event: KeyEvent): Boolean {
+        val step = app.prefs.skipSeconds.value
         when (code) {
-            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> window.decorView.post { play.loudness.keysUsed() }
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> { window.decorView.post { play.loudness.keysUsed() }; return super.onKeyDown(code, event) }
             KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_K -> { play.toggle(); return true }
-            KeyEvent.KEYCODE_J -> { play.skip(-app.prefs.skipSeconds.value); return true }
-            KeyEvent.KEYCODE_L -> { play.skip(app.prefs.skipSeconds.value); return true }
+            KeyEvent.KEYCODE_J, KeyEvent.KEYCODE_MEDIA_REWIND -> { play.skip(-step); return true }
+            KeyEvent.KEYCODE_L, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { play.skip(step); return true }
             KeyEvent.KEYCODE_F -> { turn(); return true }
+            KeyEvent.KEYCODE_MEDIA_NEXT -> { if (app.prefs.keysSkip.value) play.skip(step) else play.next(); return true }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> { if (app.prefs.keysSkip.value) play.skip(-step) else play.previous(); return true }
+        }
+        if (toMpv(code, event, "keydown")) return true
+        if (!play.onMpv) when (code) {
+            KeyEvent.KEYCODE_PERIOD -> { play.step(true); return true }
+            KeyEvent.KEYCODE_COMMA -> { play.step(false); return true }
         }
         return super.onKeyDown(code, event)
+    }
+
+    override fun onKeyUp(code: Int, event: KeyEvent): Boolean = toMpv(code, event, "keyup") || super.onKeyUp(code, event)
+
+    /** With mpv running, a keyboard does what input.conf says. */
+    private fun toMpv(code: Int, event: KeyEvent, what: String): Boolean {
+        if (!play.onMpv || event.repeatCount > 0) return false
+        val name = when (code) {
+            KeyEvent.KEYCODE_ENTER -> "ENTER"; KeyEvent.KEYCODE_DEL -> "BS"; KeyEvent.KEYCODE_FORWARD_DEL -> "DEL"; KeyEvent.KEYCODE_TAB -> "TAB"
+            KeyEvent.KEYCODE_PAGE_UP -> "PGUP"; KeyEvent.KEYCODE_PAGE_DOWN -> "PGDWN"; KeyEvent.KEYCODE_MOVE_HOME -> "HOME"; KeyEvent.KEYCODE_MOVE_END -> "END"
+            in KeyEvent.KEYCODE_F1..KeyEvent.KEYCODE_F12 -> "F${code - KeyEvent.KEYCODE_F1 + 1}"
+            else -> if (event.isPrintingKey) event.unicodeChar.takeIf { it > 32 }?.toChar()?.toString()?.let { if (it == "#") "SHARP" else it } else null
+        } ?: return false
+        val with = listOfNotNull("ctrl".takeIf { event.isCtrlPressed }, "alt".takeIf { event.isAltPressed }, "meta".takeIf { event.isMetaPressed })
+        play.mpvLive { MPVLib.command(what, (with + name).joinToString("+")) }
+        return true
     }
 
     /** Brightness from the phone's own top down to its lowest, then darker still with a shade over the film. */
@@ -303,6 +375,16 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
     var charge by remember { mutableStateOf(-1) }
     val note by play.notes.collectAsState()
     val frame by prefs.frame.live.collectAsState()
+    val aspect by prefs.aspect.live.collectAsState()
+    val topKeys by prefs.topKeys.live.collectAsState()
+    val leftKeys by prefs.leftKeys.live.collectAsState()
+    val rightKeys by prefs.rightKeys.live.collectAsState()
+    val totalTime by prefs.totalTime.live.collectAsState()
+    val thinLine by prefs.thinLine.live.collectAsState()
+    val watching by prefs.watching.live.collectAsState()
+    val shuffled by prefs.shuffle.live.collectAsState()
+    val anime by prefs.anime.live.collectAsState()
+    val turned by play.turned.collectAsState()
 
     fun buzz() { if (prefs.buzz.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     fun poke() { touched++ }
@@ -310,6 +392,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
     val look = subLook(prefs)
     LaunchedEffect(look) { screen.look = look; play.mpvLive { play.setup.words() } }
     LaunchedEffect(frame) { screen.frame = frame }
+    LaunchedEffect(aspect) { screen.aspect = aspect }
     LaunchedEffect(shown, locked, panel, small) { screen.raise(shown && !locked && panel == null && !small) }
 
     // The clock on the glass ticks only while someone can see it.
@@ -325,7 +408,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
     }
     LaunchedEffect(shown, touched, now.playing, panel, scrubbing, now.waiting) {
         if (shown && now.playing && panel == null && !scrubbing && !now.waiting) {
-            delay(3200)
+            delay((prefs.hideAfter.value * 1000).toLong())
             shown = false
         }
     }
@@ -363,7 +446,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
             override fun tap(x: Float, upTime: Long) {
                 if (locked) { shown = !shown; poke(); return }
                 val zone = if (x < 0.34f) -1 else if (x > 0.66f) 1 else 0
-                val quick = upTime - lastTap < 320 && zone == lastZone
+                val quick = upTime - lastTap < 320 && zone == lastZone && (if (zone == 0) prefs.doubleMiddle.value else prefs.doubleSides.value)
                 val going = streak != 0 && upTime - lastTap < 800 && zone == lastZone && zone != 0
                 lastTap = upTime
                 lastZone = zone
@@ -419,7 +502,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
 
             override fun side(fraction: Float) {
                 // A full swipe is two minutes, or the whole clip if it is shorter than that.
-                val reach = minOf(play.length(), 120_000L)
+                val reach = minOf(play.length(), (prefs.swipeReach.value * 1000).toLong())
                 position = (base + (fraction * reach).toLong()).coerceIn(0, play.length())
                 feel = Feel.Scrub(position, base)
                 play.scrubTo(position)
@@ -429,7 +512,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
 
             override fun upStart(leftHalf: Boolean): Boolean {
                 if (locked) return false
-                if (leftHalf) {
+                if (leftHalf != prefs.swapSides.value) {
                     if (!prefs.swipeLight.value) return false
                     level = if (shade > 0f) -shade else activity.lightNow()
                 } else {
@@ -443,8 +526,8 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
             private var held = false
             override fun up(leftHalf: Boolean, fraction: Float) {
                 if (!held) { atStart = level; held = true }
-                if (leftHalf) {
-                    val v = (atStart + fraction * 1.4f).coerceIn(-0.5f, 1f)
+                if (leftHalf != prefs.swapSides.value) {
+                    val v = (atStart + fraction * 1.4f * prefs.sideReach.value).coerceIn(-0.5f, 1f)
                     if (v < 0f && level >= 0f) buzz()
                     level = v
                     activity.light(v)
@@ -452,9 +535,9 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
                     feel = Feel.Light(v)
                 } else {
                     // Going past the phone's own top takes a second, deliberate swipe.
-                    val roof = if (atStart >= 0.995f) 2f else 1f
-                    val v = (atStart + fraction * 1.4f).coerceIn(0f, roof)
-                    if (Math.round(v * 20) != Math.round(level * 20) && (v == 0f || v == 1f || v == 2f)) buzz()
+                    val roof = if (atStart >= 0.995f) prefs.roof.value else 1f
+                    val v = (atStart + fraction * 1.4f * prefs.sideReach.value).coerceIn(0f, roof)
+                    if (Math.round(v * 20) != Math.round(level * 20) && (v == 0f || v == 1f || v == roof)) buzz()
                     level = v
                     play.loudness.set(v)
                     feel = Feel.Loud(v)
@@ -463,7 +546,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
 
             override fun upEnd(leftHalf: Boolean) {
                 held = false
-                if (leftHalf) prefs.light.value = level
+                if (leftHalf != prefs.swapSides.value) prefs.light.value = level
                 fadeOut()
             }
 
@@ -490,21 +573,69 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
             override fun scrubStart() { scrubbing = true; play.scrubStart() }
             override fun scrubTo(ms: Long) { position = ms; play.scrubTo(ms) }
             override fun scrubEnd() { play.scrubEnd(); scrubbing = false; poke() }
-            override fun subtitles() { panel = Panel.Subtitles }
-            override fun sound() { panel = Panel.Sound }
-            override fun speed() { panel = Panel.Speed }
-            override fun more() { panel = Panel.More }
             override fun lock(on: Boolean) { locked = on; shown = !on; poke() }
-            override fun fit() {
+            override fun flipTime() { prefs.totalTime.value = !prefs.totalTime.value; poke() }
+
+            private fun say(text: String) {
+                feel = Feel.Note(text)
+                scope.launch { delay(1100); if (feel == Feel.Note(text)) feel = null }
+            }
+
+            private fun fit() {
                 screen.unzoom()
                 val next = Frame.entries[(prefs.frame.value.ordinal + 1) % Frame.entries.size]
                 prefs.frame.value = next
-                feel = Feel.Note(when (next) { Frame.Fit -> "Whole picture"; Frame.Fill -> "Fills the screen, edges cut"; Frame.Stretch -> "Stretched to the screen" })
-                scope.launch { delay(1100); if (feel is Feel.Note) feel = null }
-                poke()
+                say(when (next) { Frame.Fit -> "Whole picture"; Frame.Fill -> "Fills the screen, edges cut"; Frame.Stretch -> "Stretched to the screen" })
             }
-            override fun rotate() { activity.turn(); poke() }
-            override fun pip() = activity.shrink()
+
+            override fun key(key: GlassKey) {
+                poke()
+                when (key) {
+                    GlassKey.Subtitles -> panel = Panel.Subtitles
+                    GlassKey.Sound -> panel = Panel.Sound
+                    GlassKey.More -> panel = Panel.More
+                    GlassKey.Speed -> panel = Panel.Speed
+                    GlassKey.Picture -> panel = Panel.Picture
+                    GlassKey.Shape -> panel = Panel.Shape
+                    GlassKey.Queue -> panel = Panel.Queue
+                    GlassKey.Chapters -> if (play.now.value.chapters.isEmpty()) say("This film has no chapters") else panel = Panel.Chapters
+                    GlassKey.Engine -> panel = Panel.Engine
+                    GlassKey.Sleep -> panel = Panel.Sleep
+                    GlassKey.Stats -> panel = Panel.Facts
+                    GlassKey.Lock -> lock(true)
+                    GlassKey.Fit -> fit()
+                    GlassKey.Rotate -> activity.turn()
+                    GlassKey.Pip -> activity.shrink()
+                    GlassKey.Ears -> activity.ears()
+                    GlassKey.Leap -> { position = play.skip(prefs.longSkip.value); say("+${prefs.longSkip.value} s") }
+                    GlassKey.StepBack -> { play.step(false); scope.launch { delay(250); position = play.player.currentPosition } }
+                    GlassKey.StepOn -> { play.step(true); scope.launch { delay(250); position = play.player.currentPosition } }
+                    GlassKey.Loop -> play.loop()
+                    GlassKey.Repeat -> {
+                        val next = Watching.entries[(prefs.watching.value.ordinal + 1) % Watching.entries.size]
+                        play.watching(next)
+                        say(when (next) { Watching.Next -> "Repeat is off"; Watching.One -> "Repeats this film"; Watching.All -> "Repeats the whole list" })
+                    }
+                    GlassKey.Shuffle -> { play.shuffle(!prefs.shuffle.value); say(if (prefs.shuffle.value) "Films in any order" else "Films in their own order") }
+                    GlassKey.Mirror -> play.mirror(!play.setup.mirrored, play.setup.upsideDown)
+                    GlassKey.Upside -> play.mirror(play.setup.mirrored, !play.setup.upsideDown)
+                    GlassKey.Snap -> activity.saveFrame(false)
+                }
+            }
+
+            override fun hold(key: GlassKey) {
+                poke()
+                when (key) {
+                    GlassKey.Speed -> { play.speed(if (play.now.value.speed == 1f) prefs.holdSpeed.value else 1f) }
+                    GlassKey.Fit -> panel = Panel.Shape
+                    GlassKey.Leap -> { position = play.skip(-prefs.longSkip.value); say("−${prefs.longSkip.value} s") }
+                    GlassKey.Subtitles -> panel = Panel.Words
+                    GlassKey.Snap -> activity.saveFrame(true)
+                    GlassKey.Repeat, GlassKey.Shuffle -> panel = Panel.Queue
+                    GlassKey.Mirror, GlassKey.Upside -> panel = Panel.Picture
+                    else -> key(key)
+                }
+            }
         }
     }
 
@@ -529,6 +660,22 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
                     playing = now.playing, waiting = now.waiting && now.trouble == null && !scrubbing, shown = (shown || scrubbing && feel == null) && now.trouble == null && panel == null, locked = locked,
                     durationMs = now.durationMs, chapters = now.chapters, loop = now.loop, hasNext = now.hasNext, hasPrevious = true, speed = now.speed,
                     paperId = now.film?.folderId.orEmpty(), wallClock = wall, battery = charge, live = now.live, canPip = activity.canShrink,
+                    top = remember(topKeys) { GlassKey.of(topKeys) }, left = remember(leftKeys) { GlassKey.of(leftKeys) }, right = remember(rightKeys) { GlassKey.of(rightKeys) },
+                    lit = buildSet {
+                        if (watching != Watching.Next) add(GlassKey.Repeat)
+                        if (shuffled) add(GlassKey.Shuffle)
+                        if (now.loop != null) add(GlassKey.Loop)
+                        if (anime != Anime.Off) add(GlassKey.Picture)
+                        if (turned.first) add(GlassKey.Mirror)
+                        if (turned.second) add(GlassKey.Upside)
+                    },
+                    beside = buildMap {
+                        if (now.speed != 1f) put(GlassKey.Speed, speedName(now.speed))
+                        put(GlassKey.Leap, "${prefs.longSkip.value}")
+                        if (now.chapters.isNotEmpty()) now.chapters.lastOrNull { it.startMs <= position }?.let { put(GlassKey.Chapters, it.title.take(18)) }
+                        if (f.way == Way.Mpv) put(GlassKey.Engine, "mpv")
+                    },
+                    totalTime = totalTime, thinLine = thinLine, repeatOne = watching == Watching.One,
                 ),
                 { position }, { buffered }, feel, pad, door,
             )

@@ -204,14 +204,13 @@ class Playback(
         override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider): MediaSource.Factory = apply { usual.setDrmSessionManagerProvider(provider) }
         override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy): MediaSource.Factory = apply { usual.setLoadErrorHandlingPolicy(policy) }
         override fun getSupportedTypes(): IntArray = usual.supportedTypes
-        override fun createMediaSource(item: MediaItem): MediaSource =
-            (if (item.mediaId in byFfmpeg) spare else if (prefs.subPlain.value) plain else usual).createMediaSource(item).let { film ->
-                val extra = sounds[item.mediaId].orEmpty()
-                if (extra.isEmpty()) film else MergingMediaSource(
-                    true, false, film,
-                    *extra.map { (uri, _) -> ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(uri)) }.toTypedArray(),
-                )
-            }
+        override fun createMediaSource(item: MediaItem): MediaSource {
+            val film = if (item.mediaId in byFfmpeg) spare.createMediaSource(item) else if (prefs.subPlain.value) plain.createMediaSource(item) else usual.createMediaSource(item)
+            val extra = sounds[item.mediaId].orEmpty()
+            return if (extra.isEmpty()) film else MergingMediaSource(
+                true, false, film, *extra.map { (uri, _) -> ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(uri)) }.toTypedArray(),
+            )
+        }
     }
 
     /** Android's player, on the video chip. */
@@ -351,9 +350,24 @@ class Playback(
         if (want != onMpv) swap(want)
     }
 
+    /** Mirrored and upside down, for the glass to show. */
+    val turned = MutableStateFlow(false to false)
+    fun mirror(across: Boolean, down: Boolean) {
+        setup.mirrored = across
+        setup.upsideDown = down
+        turned.value = across to down
+        look()
+    }
+
     fun look() { mpvLive { setup.look() }; rethink() }
     fun picture() { mpvLive { setup.picture() }; rethink() }
     fun mpvLive(change: () -> Unit) { if (mpvLazy.isInitialized()) mpv.live(change) }
+
+    /** Styled subtitles are read another way when they have to look plain, so the film is put in again. */
+    fun plainWords() {
+        mpvLive { setup.words() }
+        if (flow.value.film != null && flow.value.trouble == null) { settled = emptySet(); if (onMpv) mpv.plain() else reload() }
+    }
 
     /** For settings mpv only reads when it starts. */
     fun mpvAgain() {
@@ -417,6 +431,7 @@ class Playback(
         setup.headers = headers
         setup.mirrored = false
         setup.upsideDown = false
+        turned.value = false to false
         flow.value = Now(film = film, waiting = true, speed = prefs.speed.value, soundOnly = flow.value.soundOnly)
         val speed = if (prefs.keepSpeed.value) prefs.speed.value else 1f
         reloading = true
@@ -726,7 +741,7 @@ class Playback(
         player.trackSelectionParameters = b.build()
     }
 
-    suspend fun addSubtitle(uri: Uri) {
+    suspend fun addSubtitle(uri: Uri, quiet: Boolean = false) {
         val film = flow.value.film ?: return
         val ready = withContext(Dispatchers.IO) { Subtitles.prepare(app, uri, Subtitles.nameOf(app, uri), film.fileName, net::all) }
         if (ready == null) {
@@ -739,7 +754,7 @@ class Playback(
         prefs.subsOff.value = false
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).build()
         reload()
-        note("Subtitles added: ${ready.label}")
+        if (!quiet) note("Subtitles added: ${ready.label}")
     }
 
     private var choosing: String? = null
@@ -923,8 +938,11 @@ class Playback(
             val film = current() ?: return
             if (film.key == flow.value.film?.key) return
             secondFormat = null
+            val was = turned.value != (false to false)
             setup.mirrored = false
             setup.upsideDown = false
+            turned.value = false to false
+            if (was) mpvLive { setup.look() }
             flow.value = Now(film = film, waiting = true, speed = player.playbackParameters.speed, soundOnly = flow.value.soundOnly)
             openedAt = SystemClock.elapsedRealtime()
             settled = emptySet()

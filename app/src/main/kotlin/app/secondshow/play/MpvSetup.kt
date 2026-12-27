@@ -24,6 +24,7 @@ class MpvSetup(private val context: Context, private val prefs: Prefs, private v
     private val shaders = File(context.filesDir, "shaders")
 
     val vo: String get() = if (prefs.gpuNext.value) "gpu-next" else "gpu"
+    val plainWords: Boolean get() = prefs.subPlain.value
     val exactSeek: Boolean get() = prefs.exactSeek.value
 
     /** Mirrored and upside down belong to the film on screen, so they aren't kept. */

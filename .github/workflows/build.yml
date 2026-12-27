@@ -3,7 +3,7 @@ name: Build and test
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']
+    paths-ignore: ['**.md', 'site/**', 'website/**', 'docs/**', '.github/workflows/pages.yml', '.github/workflows/site.yml', '.github/ISSUE_TEMPLATE/**']
   workflow_dispatch:
 
 concurrency:

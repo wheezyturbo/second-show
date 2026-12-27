@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -259,6 +260,55 @@ fun Slide(
         }
     }
 }
+
+/** One of several, wrapping onto as many lines as it needs. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun <T> Chips(options: List<Pair<T, String>>, chosen: (T) -> Boolean, modifier: Modifier = Modifier, onHold: ((T) -> Unit)? = null, onChoose: (T) -> Unit) {
+    val house = LocalHouse.current
+    androidx.compose.foundation.layout.FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (value, label) ->
+            val on = chosen(value)
+            Box(
+                Modifier.press(role = Role.RadioButton, corner = 10.dp, onHold = onHold?.let { h -> { h(value) } }) { onChoose(value) }
+                    .semantics { stateDescription = if (on) "Chosen" else "Not chosen" }
+                    .background(if (on) house.lamp else house.rail.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 42.dp).padding(horizontal = 14.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) { Words(label, LocalPrint.current.small, color = if (on) house.onLamp else house.ink, lines = 1) }
+        }
+    }
+}
+
+private val inks = listOf(0xFFFFFFFF, 0xFFFFE680, 0xFFFFC46B, 0xFF9BE8A8, 0xFF8FD3FF, 0xFFFFA9B8, 0xFFBDBDBD, 0xFF000000).map { it.toInt() }
+
+/** Eight useful colours, and three slides for any other. */
+@Composable
+fun Colours(title: String, value: Int, onChange: (Int) -> Unit) {
+    val house = LocalHouse.current
+    var mixing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val solid = value or 0xFF000000.toInt()
+    Words(title, LocalPrint.current.title, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        inks.forEach { c ->
+            Box(Modifier.weight(1f).height(48.dp).press(role = Role.RadioButton, corner = 24.dp) { onChange(c and 0xFFFFFF or (value and 0xFF000000.toInt()).let { if (it == 0) 0xFF000000.toInt() else it }) }.semantics { stateDescription = if (c == solid) "Chosen" else "Not chosen"; contentDescription = "Colour #%06X".format(c and 0xFFFFFF) }, contentAlignment = Alignment.Center) {
+                Canvas(Modifier.size(28.dp)) {
+                    drawCircle(Color(c))
+                    drawCircle(house.rail, style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+                    if (c == solid) drawCircle(house.lamp, size.width / 2 + 3.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                }
+            }
+        }
+        IconKey(Icons.Tune, "Mix a colour", tint = if (mixing || solid !in inks) house.lamp else house.dim) { mixing = !mixing }
+    }
+    if (mixing) for ((name, shift) in listOf("Red" to 16, "Green" to 8, "Blue" to 0)) {
+        val part = value ushr shift and 255
+        Slide(name, part.toFloat(), 0f..255f, 1f, "$part") { onChange(value and (255 shl shift).inv() or (Math.round(it) shl shift)) }
+    }
+}
+
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) = Words(text, LocalPrint.current.small, modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim)
 
 @Composable
 fun Section(text: String, modifier: Modifier = Modifier) =
