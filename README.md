@@ -11,13 +11,14 @@ When the chip can't take a film, FFmpeg or mpv steps in by itself and carries on
 
 [Website](https://wheezyturbo.github.io/second-show/) · [Install](#install) · [What it does](#what-it-does) · [Compared with mpvEx](#compared-with-mpvex) · [Contribute](#contribute)
 
+[![Newest release](https://img.shields.io/github/v/release/wheezyturbo/second-show?label=release&color=1e5c40)](https://github.com/wheezyturbo/second-show/releases/latest)
 [![Licence: GPL 3.0 or later](https://img.shields.io/badge/licence-GPL--3.0--or--later-1e5c40)](LICENSE)
 ![Android 8 or newer](https://img.shields.io/badge/Android-8%20or%20newer-1e5c40)
 
 </div>
 
 > [!NOTE]
-> Second Show is young. Version 0.2.0 passed its tests on virtual phones with Android 9, 12, 14 and 16, but it hasn't been tried on a real phone yet. There is no release to download yet, so for now you [build it yourself](#install). If it does something odd on your phone, [we'd like to know](https://github.com/wheezyturbo/second-show/issues/new/choose).
+> Second Show is young. [Version 0.2.0](https://github.com/wheezyturbo/second-show/releases/latest) passed its tests on virtual phones with Android 9, 12, 14 and 16, but it hasn't been tried on a real phone yet. If it does something odd on yours, [we'd like to know](https://github.com/wheezyturbo/second-show/issues/new/choose).
 
 <p align="center">
   <img src="site/img/controls.webp" alt="The player with its controls showing" width="820">
@@ -88,17 +89,24 @@ These are the 21 test films, and what played them on a virtual Android 14 phone.
 
 ## Install
 
-There is no release yet. When there is one, it will be under [Releases](https://github.com/wheezyturbo/second-show/releases), and only there.
+1. On your phone, open the [newest release](https://github.com/wheezyturbo/second-show/releases/latest) and download the file that ends in `arm64-v8a.apk`.
+2. Open it. Android asks once whether your browser may install apps.
 
-Until then, build it. You need the [Android SDK](https://developer.android.com/studio) and Java 17 or newer. Plug in your phone with USB debugging on, then:
+It needs Android 8 or newer and a 64-bit phone. Releases are on that page only. What changed is in the [changelog](CHANGELOG.md).
+
+**Updates:** the app never looks for them itself. [Obtainium](https://github.com/ImranR98/Obtainium) can do it for you: press **Add App** there and paste `https://github.com/wheezyturbo/second-show`.
+
+### Build it yourself
+
+You need the [Android SDK](https://developer.android.com/studio) and Java 17 or newer. Plug in your phone with USB debugging on, then:
 
 ```bash
-git clone https://github.com/wheezyturbo/second-show
+git clone --depth 1 --branch v0.2.0 https://github.com/wheezyturbo/second-show
 cd second-show
 ./gradlew installDebug
 ```
 
-It runs on Android 8 or newer, on 64-bit phones (arm64).
+That's the released version. `main` is where the next one is being made, and it can be broken. Android won't install your own build over a downloaded one, or the other way round, because they're signed with different keys. Uninstall one first.
 
 ## Compared with mpvEx
 
