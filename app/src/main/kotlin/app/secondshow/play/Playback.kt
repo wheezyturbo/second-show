@@ -296,9 +296,10 @@ class Playback(
         if (other == onMpv) return
         val from = player
         listeners.forEach(from::removeListener)
-        screen?.let { from.clearVideoSurfaceView(it.surface) }
+        // Stopped first: a film that loses its screen while it plays would start its decoder again for nothing.
         from.stop()
         from.clearMediaItems()
+        screen?.let { from.clearVideoSurfaceView(it.surface) }
         val to: Player = if (other) mpv else chip
         shutting?.cancel()
         // Memory is given back a little later, in case the film before this one comes back.

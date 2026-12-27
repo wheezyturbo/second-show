@@ -104,6 +104,8 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     private var alive = false
     private var address = ""
     private var inside: MediaItem? = null
+    /** The picture is switched off because there is no screen to show it on. */
+    private var resting = false
     /** A film that waits for the screen. */
     private var held: (() -> Unit)? = null
     private var paused = true
@@ -242,6 +244,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             MPVLib.setPropertyString("aid", "auto")
             MPVLib.setPropertyString("sid", if (noWords) "no" else "auto")
             MPVLib.setPropertyString("secondary-sid", "no")
+            resting = false
             MPVLib.setPropertyString("vid", if (noPicture) "no" else "auto")
             setup.beforeFile(item)
             val go = { MPVLib.command("loadfile", address, "replace", "0", "start=${at / 1000.0}") }
@@ -678,6 +681,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         if (C.TRACK_TYPE_VIDEO in picks.disabledTrackTypes) size = VideoSize.UNKNOWN
         tell {
             for ((property, want) in wants) {
+                if (property == "vid" && resting) { if (want == "no") resting = false; continue }
                 val now = MPVLib.getPropertyString(property)
                 val to = want ?: if (now == "no") "auto" else continue
                 if (now == to) continue
@@ -752,6 +756,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             MPVLib.setOptionString("force-window", "yes")
             MPVLib.setPropertyString("vo", setup.vo)
             held?.let { held = null; it() }
+            if (resting) { resting = false; MPVLib.setPropertyString("vid", "auto") }
         }
     }
 
@@ -759,6 +764,8 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     private fun letGo() {
         if (attached == null) return
         attached = null
+        // With its picture off, mpv closes the decoder in good order, and sound alone costs less battery. A silent film would end, so it keeps its picture.
+        if (MPVLib.getPropertyBoolean("idle-active") == false && MPVLib.getPropertyString("vid") != "no" && (MPVLib.getPropertyString("aid") ?: "no") != "no") { resting = true; MPVLib.setPropertyString("vid", "no") }
         MPVLib.setPropertyString("vo", "null")
         MPVLib.setPropertyString("force-window", "no")
         MPVLib.detachSurface()

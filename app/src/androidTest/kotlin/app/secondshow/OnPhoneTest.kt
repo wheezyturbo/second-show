@@ -364,6 +364,32 @@ class OnPhoneTest {
         app.prefs.engine.value = Engine.Auto
     }
 
+    @Test fun l_mpvLeavesAndReturns() {
+        val f = film("S01E03")
+        app.prefs.engine.value = Engine.Mpv
+        try {
+            for (way in listOf(Leaving.KeepSound, Leaving.SmallWindow)) {
+                app.prefs.leaving.value = way
+                open(f, fromStart = true)
+                assertTrue(showing(f))
+                assertTrue("$way draws", until(20) { lit() > 20 })
+                phone.pressHome()
+                SystemClock.sleep(2500)
+                val then = at
+                SystemClock.sleep(1500)
+                assertTrue("$way goes on: $then to $at", at > then)
+                app.startActivity(Intent(app, PlayerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                assertTrue("$way comes back", until(15) { !now.soundOnly })
+                SystemClock.sleep(1500)
+                assertTrue("$way draws again", until(20) { lit() > 20 })
+                val again = at
+                assertTrue("$way still plays", until(5) { at > again + 500 })
+                shot("mpv-back-$way")
+                main { play.close() }
+            }
+        } finally { app.prefs.leaving.value = Leaving.SmallWindow }
+    }
+
     /** The three computers that tools/virtual-phone.sh sets up. */
     @Test fun j_networkFolders() {
         val spots = listOf(
