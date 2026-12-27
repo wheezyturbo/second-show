@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import app.secondshow.App
+import app.secondshow.MainActivity
 import app.secondshow.data.Anime
 import app.secondshow.data.Deband
 import app.secondshow.data.Decoding
@@ -173,7 +174,7 @@ fun EnginePanel(app: App, activity: PlayerActivity, now: Now) = Page {
     }
     MpvChoices(app)
     Spacer(Modifier.height(4.dp))
-    Line("Edit mpv.conf, keys and scripts", icon = Icons.Pencil) { activity.startActivity(android.content.Intent(activity, app.secondshow.MainActivity::class.java).putExtra("page", "mpv")) }
+    Line("Edit mpv.conf, keys and scripts", icon = Icons.Pencil) { activity.startActivity(android.content.Intent(activity, MainActivity::class.java).putExtra("page", "mpv")) }
 }
 
 /** mpv's own choices. Shown while a film plays and in the settings. */
