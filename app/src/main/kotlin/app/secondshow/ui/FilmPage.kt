@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -150,7 +151,8 @@ private fun Choosing(state: PageState, door: PageDoor) {
         val all = chosen.size == state.films.size
         Words(if (all) "None" else "All", LocalPrint.current.title, Modifier.press(corner = 8.dp) { door.choose(if (all) emptySet() else state.films.map { it.key }.toSet()) }.padding(horizontal = 10.dp, vertical = 12.dp), color = LocalHouse.current.lamp)
         Row(Modifier.weight(1f).then(Modifier), horizontalArrangement = Arrangement.End) {
-            door.acts.forEach { a -> IconKey(a.icon(), a.label, tint = if (a == Act.Delete) LocalHouse.current.alarm else LocalHouse.current.ink, size = 22.dp, enabled = chosen.isNotEmpty(), modifier = Modifier.width(42.dp)) { door.act(a) } }
+            // Each keeps its own identity, so a screen reader notices when one joins or leaves the row.
+            door.acts.forEach { a -> key(a) { IconKey(a.icon(), a.label, tint = if (a == Act.Delete) LocalHouse.current.alarm else LocalHouse.current.ink, size = 22.dp, enabled = chosen.isNotEmpty(), modifier = Modifier.width(42.dp)) { door.act(a) } } }
         }
     }
 }
