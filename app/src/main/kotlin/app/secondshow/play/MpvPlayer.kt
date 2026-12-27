@@ -104,6 +104,8 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     private var alive = false
     private var address = ""
     private var inside: MediaItem? = null
+    /** A film that waits for the screen. */
+    private var held: (() -> Unit)? = null
     private var paused = true
     @Volatile private var busySince = 0L
 
@@ -166,6 +168,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         turn++
         hand.post {
             if (!alive) return@post
+            held = null
             letGo()
             alive = false
             MPVLib.removeObserver(this)
@@ -204,7 +207,6 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         state = STATE_BUFFERING
         loaded = false
         atEnd = false
-        ending = false
         size = VideoSize.UNKNOWN
         tracks = Tracks.EMPTY
         ids.clear()
@@ -217,6 +219,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         firstFrame = false
         onCues(emptyList(), emptyList())
         val item = entries[i].item
+        val patient = !ending
         val stop = !go
         val speed = params.speed.toDouble()
         val sound = picks.preferredAudioLanguages.joinToString(",") { three(it) }
@@ -241,8 +244,14 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             MPVLib.setPropertyString("secondary-sid", "no")
             MPVLib.setPropertyString("vid", if (noPicture) "no" else "auto")
             setup.beforeFile(item)
-            MPVLib.command("loadfile", address, "replace", "0", "start=${at / 1000.0}")
+            val go = { MPVLib.command("loadfile", address, "replace", "0", "start=${at / 1000.0}") }
+            // Without a screen the decoder would start one way now and another way in a moment.
+            if (attached != null || noPicture || !patient) { held = null; go() } else {
+                held = go
+                hand.postDelayed({ if (held === go) { held = null; if (alive) go() } }, 1500)
+            }
         }
+        ending = false
         watch(mine)
         if (go) ears(true)
     }
@@ -550,7 +559,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         return done
     }
 
-    private fun halt() { turn++; live { MPVLib.command("stop") } }
+    private fun halt() { turn++; live { held = null; MPVLib.command("stop") } }
 
     override fun handleRelease(): ListenableFuture<*> { shut(); return done }
 
@@ -627,6 +636,10 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
         if (!up) return
         steppedAt = SystemClock.elapsedRealtime()
         tell { MPVLib.command(if (forward) "frame-step" else "frame-back-step") }
+        // mpv says little while it's paused, so it is asked where it is.
+        for (wait in listOf(120L, 400L, 900L)) main.postDelayed({
+            ask({ MPVLib.getPropertyDouble("time-pos") }) { at -> if (at != null && loaded && !go && waiting.get() == 0) { atMs = (at * 1000).toLong().coerceAtLeast(0); invalidateState() } }
+        }, wait)
     }
 
     /** While a finger drags along the film, near enough is good enough, and much faster. */
@@ -667,7 +680,10 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             for ((property, want) in wants) {
                 val now = MPVLib.getPropertyString(property)
                 val to = want ?: if (now == "no") "auto" else continue
-                if (now != to) MPVLib.setPropertyString(property, to)
+                if (now == to) continue
+                // mpv refuses a subtitle that is already on as the other one.
+                if (property == "sid" && to == MPVLib.getPropertyString("secondary-sid")) MPVLib.setPropertyString("secondary-sid", "no")
+                MPVLib.setPropertyString(property, to)
             }
         }
         readTracks()
@@ -676,7 +692,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
     /** The second subtitle, or none. */
     fun second(id: String?) {
         val n = id?.let { ids[it] }?.toString() ?: "no"
-        live { MPVLib.setPropertyString("secondary-sid", n) }
+        live { if (n == "no" || n != MPVLib.getPropertyString("sid")) MPVLib.setPropertyString("secondary-sid", n) }
         if (up) readTracks()
     }
 
@@ -735,6 +751,7 @@ class MpvPlayer(private val context: Context, private val audioSession: Int, pri
             MPVLib.setPropertyString("android-surface-size", across)
             MPVLib.setOptionString("force-window", "yes")
             MPVLib.setPropertyString("vo", setup.vo)
+            held?.let { held = null; it() }
         }
     }
 

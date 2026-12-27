@@ -31,7 +31,7 @@ object Subtitles {
         val language = tag.split('.', '_', '-', ' ').firstNotNullOfOrNull { languageOf(it) }
         val label = language?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) } ?: tag.ifEmpty { name }
         Ready(Uri.fromFile(file), mime, label, language)
-    }.getOrNull()
+    }.onFailure { android.util.Log.w("SecondShow", "Couldn't read the subtitles $name", it) }.getOrNull()
 
     fun nameOf(context: Context, uri: Uri): String {
         if (uri.scheme == "content") {

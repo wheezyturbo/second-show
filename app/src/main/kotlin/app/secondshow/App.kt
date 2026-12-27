@@ -11,6 +11,7 @@ import app.secondshow.library.Stills
 import app.secondshow.net.Net
 import app.secondshow.net.Spots
 import app.secondshow.play.Playback
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,6 +20,9 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Trouble.watch(this)
+        // While Android gets the first screen ready, everything that screen needs is read on the other cores.
+        library.refresh()
+        thread(name = "warm-up") { history; playlists; spots; stills }
     }
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

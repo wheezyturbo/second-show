@@ -216,8 +216,7 @@ class OnPhoneTest {
         shot("loudness")
         assertTrue("swipe up is louder: $loud to ${main { play.loudness.now() }}", main { play.loudness.now() } > loud || loud >= 1f)
         SystemClock.sleep(1000)
-        if (phone.findObject(By.desc("Subtitles")) == null) phone.click(w / 2, h / 2)
-        assertNotNull("controls come up", phone.wait(Until.findObject(By.desc("Subtitles")), 3000))
+        assertTrue("controls come up", (1..4).any { phone.wait(Until.hasObject(By.desc("Subtitles")), 600) || run { phone.click(w / 2, h / 2); phone.wait(Until.hasObject(By.desc("Subtitles")), 2500) } })
         shot("controls")
         for (panel in listOf("Subtitles", "Sound", "Speed", "More")) {
             val key = phone.wait(Until.findObject(By.descStartsWith(panel)), 1500) ?: phone.run { click(w / 2, h / 2); wait(Until.findObject(By.descStartsWith(panel)), 2000) }
@@ -337,6 +336,8 @@ class OnPhoneTest {
         }
     }
 
+    @org.junit.After fun usualEngine() { app.prefs.engine.value = Engine.Auto }
+
     @Test fun i_twoSubtitlesAtOnce() {
         val f = film("two-audio-subs")
         for (engine in Engine.entries) {
@@ -377,6 +378,7 @@ class OnPhoneTest {
             val top = tryIt("${spot.name} list") { app.net.list(spot, "/") } ?: continue
             say("${spot.name}: ${top.map { it.name + if (it.dir) "/" else " ${it.size}" }}")
             val base = if (spot.kind == Kind.Smb) "/films" else ""
+            app.net.list(spot, "$base/Some Show").firstOrNull { "S01E01" in it.name && it.name.endsWith("mkv") }?.let { say("  beside it: ${app.net.sidecars(app.net.film(spot, "$base/Some Show", it))}") }
             val films = tryIt("${spot.name} films") { app.net.list(spot, "$base/") }.orEmpty()
             val show = tryIt("${spot.name} show") { app.net.list(spot, "$base/Some Show") }.orEmpty()
             for ((folder, file, engine) in listOf(Triple("$base/Some Show", show.firstOrNull { "S01E01" in it.name && it.name.endsWith("mkv") }, null), Triple(base, films.firstOrNull { it.name.endsWith("wmv") }, Way.Mpv))) {

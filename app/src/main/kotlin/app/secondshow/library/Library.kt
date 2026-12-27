@@ -73,6 +73,8 @@ class Library(private val context: Context, private val prefs: Prefs, private va
 
     fun refresh() {
         watch()
+        // The very first look starts with the app itself. The screen asks for one too, and that is the same one.
+        if (flow.value.loading && job?.isActive == true) return
         job?.cancel()
         job = scope.launch(Dispatchers.IO) {
             val began = android.os.SystemClock.elapsedRealtime()
@@ -202,6 +204,12 @@ class Library(private val context: Context, private val prefs: Prefs, private va
                     }
                 }
             }
+        }
+        // Before Android 11 subtitles weren't in Android's list, but the folder itself can be read.
+        if (Build.VERSION.SDK_INT < 30 && film.uri.startsWith("content:") && !film.folderId.startsWith("tree:")) runCatching {
+            @Suppress("DEPRECATION")
+            val place = context.contentResolver.query(Uri.parse(film.uri), arrayOf(MediaStore.MediaColumns.DATA), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+            place?.let { java.io.File(it).parentFile }?.listFiles()?.filter { it.isFile && Subtitles.isSubtitle(it.name) }?.forEach { found += Sidecar(Uri.fromFile(it), it.name) }
         }
         return found.filter { belongs(it.name, base) }.distinctBy { it.name }.sortedWith(compareBy(NaturalOrder) { it.name })
     }

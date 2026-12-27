@@ -356,8 +356,16 @@ class Playback(
         look()
     }
 
-    fun look() { mpvLive { setup.look() }; rethink() }
-    fun picture() { mpvLive { setup.picture() }; rethink() }
+    fun look() = redraw { setup.look() }
+    fun picture() = redraw { setup.picture() }
+
+    /** When the film is about to go back to the video chip, it goes first. Changing mpv under a film it is letting go of would start its decoder again for nothing. */
+    private fun redraw(change: () -> Unit) {
+        val leaving = onMpv && flow.value.film?.let { !wantsMpv(it) } == true
+        if (leaving) rethink()
+        mpvLive(change)
+        if (!leaving) rethink()
+    }
     fun mpvLive(change: () -> Unit) { if (mpvLazy.isInitialized()) mpv.live(change) }
 
     /** Styled subtitles are read another way when they have to look plain, so the film is put in again. */

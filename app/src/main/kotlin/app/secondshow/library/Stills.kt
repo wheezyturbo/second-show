@@ -70,9 +70,17 @@ class Stills(private val context: Context, private val net: Net) {
     /** The oldest formats need mpv's readers for their still as well. They are looked at one after another. */
     private fun old(film: Film, uri: Uri): Bitmap? = synchronized(this) {
         runCatching {
-            (if (Net.isNet(film.uri)) return null else context.contentResolver.openFileDescriptor(uri, "r"))?.use { fd ->
+            if (Net.isNet(film.uri)) return null
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
                 if (!ready) { MPVLib.setThumbnailJavaVM(context); ready = true }
-                MPVLib.grabThumbnailFast("/proc/self/fd/${fd.fd}", (film.durationMs * 0.2 / 1000).coerceAtLeast(1.0), 480, false)?.software()?.let(::shrink)
+                // mpv opens files by name here. Android hands out the name behind its own door, so it is turned into the one apps may use.
+                val behind = android.system.Os.readlink("/proc/self/fd/${fd.fd}")
+                val name = when {
+                    behind.startsWith("/data/media/") -> "/storage/emulated/" + behind.removePrefix("/data/media/")
+                    behind.startsWith("/mnt/media_rw/") -> "/storage/" + behind.removePrefix("/mnt/media_rw/")
+                    else -> behind
+                }
+                MPVLib.grabThumbnailFast(name, (film.durationMs * 0.2 / 1000).coerceAtLeast(1.0), 480, false)?.software()?.let(::shrink)
             }
         }.getOrNull()
     }
