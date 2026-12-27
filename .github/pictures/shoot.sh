@@ -37,17 +37,23 @@ press() {
   [ -n "$b" ] || { echo "nothing called $1"; return 1; }
   read -r a b c d <<< "$b"; tap $(((a + c) / 2)) $(((b + d) / 2)); sleep 1.5
 }
-# A film never holds still, so its buttons are pressed by their places on this phone, 2400 across. NAME X Y
-panel() { tap 1200 300; sleep .5; tap "$2" "$3"; sleep 1.6; shot "panel-$1"; adb shell input keyevent KEYCODE_BACK; sleep .8; }
+# Opens a panel beside a paused film, because nothing can be found by name while the picture moves. NAME WORDS...
+panel() {
+  local name=$1 word; shift
+  adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 1.5
+  for word in "$@"; do press "$word" || { tap 1200 300; sleep 1; press "$word"; } || return; done
+  sleep 1; shot "panel-$name"; for word in "$@"; do adb shell input keyevent KEYCODE_BACK; sleep 1; done
+}
 
 # Someone part way through a few things.
 play S01E02 6; key KEYCODE_L 3; sleep 2; key KEYCODE_BACK
 play Slow.Balloon 6; key KEYCODE_L 4; sleep 2; key KEYCODE_BACK
 play Paper.Boat 6; key KEYCODE_L 5; tap 1200 300; sleep 5; for i in 1 2 3 4; do shot film-$i; sleep .7; done
 tap 1200 300; sleep .4; shot controls-1; sleep 5; tap 1200 300; sleep .4; shot controls-2; sleep 4
-panel subtitles 2032 79; panel sound 2156 79; panel speed 364 1012; panel more 2284 79
-tap 1200 300; sleep .5; tap 2284 79; sleep 1.6; tap 1760 500; sleep 2; shot panel-picture; adb shell input keyevent KEYCODE_BACK; sleep .8
-key KEYCODE_L 1; tap 1200 300; sleep 5; shot storm; adb shell input keyevent KEYCODE_BACK; sleep 1
+for p in subtitles:Subtitles sound:Sound speed:Speed more:More "picture:More:Picture and Anime4K"; do
+  IFS=: read -r -a w <<< "$p"; play Paper.Boat 5; panel "${w[@]}"
+done
+play Paper.Boat 5; key KEYCODE_L 1; tap 1200 300; sleep 5; shot storm; adb shell input keyevent KEYCODE_BACK; sleep 1
 adb shell cmd uimode night no; home; tap 540 1900; sleep 1; shot library-light
 press "Night Train" && { sleep 4; shot folder-light; }; adb shell input keyevent KEYCODE_BACK; sleep 1; tap 540 1900
 press Settings && { shot settings-light; press Looks && shot looks-light; }
