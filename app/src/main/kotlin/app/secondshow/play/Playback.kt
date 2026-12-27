@@ -165,12 +165,7 @@ class Playback(
         /** Two sets, for two subtitles at once. */
         override fun buildTextRenderers(context: Context, output: TextOutput, looper: Looper, mode: Int, out: ArrayList<Renderer>) {
             val under = object : TextOutput {
-                /** Styled subtitles are drawn as big as the picture is shown, so they stay sharp. */
-        override fun onSurfaceSizeChanged(width: Int, height: Int) {
-            if (!onMpv && width > 0 && height > 0) texts.forEach { chip.createMessage(it).setType(Renderer.MSG_SET_VIDEO_OUTPUT_RESOLUTION).setPayload(androidx.media3.common.util.Size(width, height)).send() }
-        }
-
-        override fun onCues(group: CueGroup) { if (!onMpv) { secondWords = group.cues; speak() } }
+                override fun onCues(group: CueGroup) { if (!onMpv) { secondWords = group.cues; speak() } }
             }
             val sets = listOf(FfmpegTextRenderer(context, output, looper, setup.fonts), NextTextRenderer(output, looper)).map { Picky(it) { f -> f != secondFormat } } +
                 listOf(FfmpegTextRenderer(context, under, looper, setup.fonts), NextTextRenderer(under, looper)).map { Picky(it) { f -> f == secondFormat } }
@@ -916,6 +911,11 @@ class Playback(
     }
 
     private inner class Ear : Player.Listener {
+        /** Styled subtitles are drawn as big as the picture is shown, so they stay sharp. */
+        override fun onSurfaceSizeChanged(width: Int, height: Int) {
+            if (!onMpv && width > 0 && height > 0) texts.forEach { chip.createMessage(it).setType(Renderer.MSG_SET_VIDEO_OUTPUT_RESOLUTION).setPayload(androidx.media3.common.util.Size(width, height)).send() }
+        }
+
         override fun onCues(group: CueGroup) { if (!onMpv) { firstWords = group.cues; speak() } }
 
         override fun onEvents(p: Player, events: Player.Events) {
