@@ -1,0 +1,1 @@
+An early version. It passed its tests on virtual phones with Android 9, 12, 14 and 16, but hasn't been tried on a real phone yet. Whether HDR colours come out right is unproven. If a film goes wrong, More, then Playback check, has a Copy it button for your report.

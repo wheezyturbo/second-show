@@ -182,7 +182,7 @@ input[type=range]::-moz-range-thumb { width: 7px; height: 22px; border: 0; borde
 .strips > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .4rem 1rem; align-items: center }
 .strips h3 { grid-row: span 2; font: 400 2rem/1 var(--print) }
 .strips p { display: flex; align-items: center; gap: .8rem }
-.strips i { flex: none; height: 2.3rem; width: calc((100% - 11rem) * var(--n) / 28); background: var(--blue); clip-path: polygon(0 6%, 60% 0, 100% 10%, calc(100% - 4px) 50%, 100% 92%, 40% 100%, 0 92%) }
+.strips i { flex: none; height: 2.3rem; width: calc((100% - 11rem) * var(--n) / 25); background: var(--blue); clip-path: polygon(0 6%, 60% 0, 100% 10%, calc(100% - 4px) 50%, 100% 92%, 40% 100%, 0 92%) }
 .strips .us i { background: var(--gold) }
 .strips span { white-space: nowrap }
 .small-print { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 2.5rem; margin-top: 2.8rem }
@@ -229,7 +229,7 @@ pre code { overflow-wrap: normal; font-weight: 500; font-size: .8rem }
   .strips > div { grid-template-columns: minmax(0, 1fr) }
   .strips h3 { grid-row: auto }
   .strips p { flex-wrap: wrap; gap: 0 .8rem }
-  .strips i { width: calc(100% * var(--n) / 28); height: 1.7rem }
+  .strips i { width: calc(100% * var(--n) / 25); height: 1.7rem }
   .strips span { flex-basis: 100% }
   .poster { margin-inline: -.6rem }
 }

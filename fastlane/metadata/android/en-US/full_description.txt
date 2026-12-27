@@ -1,9 +1,11 @@
-Films go from your phone's video chip straight to the screen, with nothing redrawn on the way. When the chip can't take a film, FFmpeg steps in by itself and carries on from the same second.
+Films go from your phone's video chip straight to the screen, with nothing redrawn on the way. When the chip can't take a film, FFmpeg or mpv steps in by itself and carries on from the same second.
 
 - Swipe to move through the film, for brightness and for volume. Double tap to skip, hold for speed, pinch to zoom.
-- Subtitles in SRT, ASS and VTT, from inside the film, beside it, or picked by hand.
+- Subtitles in SRT, ASS and VTT, from inside the film, beside it, or picked by hand, and two languages at once.
 - Sound in DTS, TrueHD, Dolby Digital and Dolby Digital Plus, with clearer voices and a night mode.
+- Films on other computers: Windows shares, FTP and WebDAV.
+- Anime4K, colours, filters and your own mpv.conf, for those who want them.
 - Films you're part way through wait on top as torn cinema tickets. Series are sorted from their file names.
-- No ads, no accounts, no tracking. It asks for your videos, not for all your files, and uses the internet only when you open a link.
+- No ads, no accounts, no tracking. It asks for your videos, not for all your files, and uses the internet only for the links and network folders you open.
 
 Second Show is young. So far it has been tested on virtual phones only.

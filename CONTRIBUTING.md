@@ -33,7 +33,7 @@ What we look for:
 
 ## Making a release
 
-1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`. Write what changed in `CHANGELOG.md`, and the same in a few words in `fastlane/metadata/android/en-US/changelogs/` under the new `versionCode`. If a built-in library changed, correct `.github/release-foot.md` and the licence texts in `app/src/main/assets`.
+1. Raise `versionCode` and `versionName` in `app/build.gradle.kts`. Write what changed in `CHANGELOG.md`, and the same in a few words in `fastlane/metadata/android/en-US/changelogs/` under the new `versionCode`. If a built-in library changed, correct `.github/release-foot.md`, `app/src/main/assets/licences.txt` and the full texts in `third-party/licences`, which the build puts in the app.
 2. Run **Build and test** by hand with `[phones]`, and wait until it passes on that very commit.
 3. Run **Release** by hand. That's a rehearsal: it builds and signs with a throwaway key, shows the release notes, and publishes nothing.
 4. Push a tag such as `v0.2.0`. [`release.yml`](.github/workflows/release.yml) then signs that commit with the real key and puts it on the releases page.
