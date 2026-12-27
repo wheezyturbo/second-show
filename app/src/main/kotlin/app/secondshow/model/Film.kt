@@ -31,7 +31,7 @@ data class Place(val key: String, val positionMs: Long, val durationMs: Long, va
 data class Chapter(val title: String, val startMs: Long)
 
 /** A subtitle or audio track as the listener sees it. */
-data class Track(val id: String, val label: String, val detail: String, val selected: Boolean)
+data class Track(val id: String, val label: String, val detail: String, val selected: Boolean, val second: Boolean = false)
 
 enum class Order(val label: String) { Name("Name"), Newest("Newest first"), Longest("Longest first"), Biggest("Biggest first") }
 

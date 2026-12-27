@@ -56,7 +56,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.Player
-import androidx.media3.common.text.CueGroup
 import app.secondshow.App
 import app.secondshow.House
 import app.secondshow.data.Frame
@@ -114,13 +113,12 @@ class PlayerActivity : ComponentActivity() {
         screen = FilmScreen(this)
         if (saved == null) take(intent)
         play.now.value.film?.let { face(it.width, it.height) }
-        play.player.setVideoSurfaceView(screen.surface)
-        play.player.addListener(ear)
+        play.show(screen)
+        play.listen(ear)
         setContent { House(dark = true) { Watch(app, screen, small, this) } }
     }
 
     private val ear = object : Player.Listener {
-        override fun onCues(group: CueGroup) = screen.show(group)
         override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
             if (size.width <= 0) return
             val w = (size.width * size.pixelWidthHeightRatio).toInt()
@@ -249,8 +247,8 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        play.player.removeListener(ear)
-        play.player.clearVideoSurfaceView(screen.surface)
+        play.unlisten(ear)
+        play.hide(screen)
         if (isFinishing) leave()
         super.onDestroy()
     }
@@ -309,11 +307,8 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
     fun buzz() { if (prefs.buzz.value) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     fun poke() { touched++ }
 
-    val size by prefs.subSize.live.collectAsState()
-    val lift by prefs.subLift.live.collectAsState()
-    val box by prefs.subBox.live.collectAsState()
-    val bold by prefs.subBold.live.collectAsState()
-    LaunchedEffect(size, lift, box, bold) { screen.look = SubLook(size, lift, box, bold) }
+    val look = subLook(prefs)
+    LaunchedEffect(look) { screen.look = look; play.mpvLive { play.setup.words() } }
     LaunchedEffect(frame) { screen.frame = frame }
     LaunchedEffect(shown, locked, panel, small) { screen.raise(shown && !locked && panel == null && !small) }
 
@@ -529,7 +524,7 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
                     title = now.film?.name?.title.orEmpty(),
                     under = listOfNotNull(
                         now.film?.name?.episodeLabel, quality(f.width, f.height), f.hdr,
-                        when (f.way) { Way.OwnSoftware -> "software"; Way.PhoneSoftware -> "phone's software"; else -> null },
+                        when (f.way) { Way.OwnSoftware -> "software"; Way.PhoneSoftware -> "phone's software"; Way.Mpv -> "mpv"; else -> null },
                     ).joinToString("  ·  "),
                     playing = now.playing, waiting = now.waiting && now.trouble == null && !scrubbing, shown = (shown || scrubbing && feel == null) && now.trouble == null && panel == null, locked = locked,
                     durationMs = now.durationMs, chapters = now.chapters, loop = now.loop, hasNext = now.hasNext, hasPrevious = true, speed = now.speed,
@@ -541,6 +536,25 @@ private fun Watch(app: App, screen: FilmScreen, small: Boolean, activity: Player
             Sheet(panel != null, { panel = null }) { panel?.let { Panels(it, app, activity, now, { position }) { next -> panel = next } } }
         }
     }
+}
+
+@Composable
+fun subLook(prefs: Prefs): SubLook {
+    val size by prefs.subSize.live.collectAsState()
+    val lift by prefs.subLift.live.collectAsState()
+    val bold by prefs.subBold.live.collectAsState()
+    val italic by prefs.subItalic.live.collectAsState()
+    val font by prefs.subFont.live.collectAsState()
+    val colour by prefs.subColour.live.collectAsState()
+    val edge by prefs.subEdge.live.collectAsState()
+    val edgeColour by prefs.subEdgeColour.live.collectAsState()
+    val edgeWidth by prefs.subEdgeWidth.live.collectAsState()
+    val boxColour by prefs.subBoxColour.live.collectAsState()
+    val lean by prefs.subLean.live.collectAsState()
+    val under by prefs.secondUnder.live.collectAsState()
+    val plain by prefs.subPlain.live.collectAsState()
+    val face = remember(font) { font.takeIf { it.isNotEmpty() }?.let { runCatching { android.graphics.Typeface.createFromFile(it) }.getOrNull() } }
+    return SubLook(size, lift, bold, italic, face, colour, edge, edgeColour, edgeWidth, boxColour, lean, under, plain)
 }
 
 @Composable

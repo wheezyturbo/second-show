@@ -12,6 +12,9 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import app.secondshow.data.Anime
+import app.secondshow.data.Effort
+import app.secondshow.data.Engine
 import app.secondshow.data.History
 import app.secondshow.data.Leaving
 import app.secondshow.model.Film
@@ -100,11 +103,6 @@ class OnPhoneTest {
             val moved = until(15) { at > 1500 }
             val x = now.facts
             say("%-32s %-13s %5d ms  %s %dx%d %s  %s  sound: %s by %s%s%s".format(f.fileName, x.way, x.firstFrameMs, x.codec, x.width, x.height, x.hdr ?: "SDR", x.decoder, x.audio, x.audioDecoder, if (x.ffmpegReader) "  read by FFmpeg" else "", now.trouble?.let { "  TROUBLE $it" } ?: ""))
-            if ("wmv" in f.fileName || "sorenson" in f.fileName) {
-                // Known gap. It has to say so in plain words.
-                if (now.trouble?.contains("old kind of video") != true) bad += f.fileName + " message"
-                continue
-            }
             if (x.firstFrameMs < 0 || !moved || now.trouble != null || x.audioDecoder.isEmpty()) bad += f.fileName
             // Jumping has to land where it was asked to.
             if (now.trouble == null) {
@@ -142,7 +140,7 @@ class OnPhoneTest {
         SystemClock.sleep(1500)
         shot("styled-subtitles")
         main { play.pickSubtitle(now.subtitles.first { "Signs" !in it.detail }.id) }
-        assertTrue("plain words", until(5) { main { play.player.currentCues.cues.any { it.text?.contains("plain words") == true } } })
+        assertTrue("plain words", until(5) { main { play.words.first.any { it.text?.contains("plain words") == true } } })
         shot("plain-subtitles")
         // Picked again tomorrow, the film should still have the same tracks.
         main { play.close() }
@@ -277,5 +275,71 @@ class OnPhoneTest {
         phone.executeShellCommand("input text hevc")
         SystemClock.sleep(1500)
         shot("search")
+    }
+
+    /** How much of the screen isn't black. A surface that mpv never drew on would be all black. */
+    private fun lit(): Int {
+        val b = inst.uiAutomation.takeScreenshot() ?: return -1
+        var n = 0
+        for (i in 0 until 40) for (j in 0 until 20) { val p = b.getPixel(b.width * i / 40, b.height * j / 20); if ((p shr 16 and 255) + (p shr 8 and 255) + (p and 255) > 60) n++ }
+        return n * 100 / 800
+    }
+
+    @Test fun h_mpvTakesOver() {
+        val f = film("h264-aac.mp4")
+        try {
+            open(f, fromStart = true)
+            assertTrue(showing(f))
+            assertEquals(Way.Chip.takeIf { now.facts.way == Way.Chip } ?: now.facts.way, now.facts.way)
+            main { play.player.seekTo(5000) }
+            SystemClock.sleep(800)
+            app.prefs.anime.value = Anime.A
+            app.prefs.effort.value = Effort.Light
+            main { play.look() }
+            assertTrue("mpv took over", until(25) { now.facts.way == Way.Mpv && now.facts.firstFrameMs >= 0 })
+            assertTrue("kept the place", at in 4500..12000)
+            SystemClock.sleep(2500)
+            say("anime4k: ${now.facts}, shaders ${main { play.setup.shading }}, lit ${lit()}%")
+            main { play.mpv.lines().filter { "error" in it.lowercase() || "fail" in it.lowercase() }.take(12).forEach { say("  mpv: $it") } }
+            shot("anime4k")
+            assertTrue("mpv draws", lit() > 20)
+            app.prefs.anime.value = Anime.Off
+            app.prefs.saturation.value = -100f
+            main { play.look(); play.picture() }
+            SystemClock.sleep(1500)
+            shot("filter-grey")
+            app.prefs.saturation.value = 0f
+            main { play.picture() }
+            assertTrue("the chip gets it back", until(25) { now.facts.way != Way.Mpv && now.facts.firstFrameMs >= 0 })
+        } finally {
+            app.prefs.anime.value = Anime.Off
+            app.prefs.saturation.value = 0f
+        }
+    }
+
+    @Test fun i_twoSubtitlesAtOnce() {
+        val f = film("two-audio-subs")
+        for (engine in Engine.entries) {
+            app.prefs.engine.value = engine
+            app.history.forget(f.key)
+            open(f, fromStart = true)
+            assertTrue(showing(f))
+            assertTrue(until(8) { now.subtitles.size == 2 })
+            val plain = now.subtitles.first { "Signs" !in it.detail }
+            val signs = now.subtitles.first { "Signs" in it.detail }
+            main { play.pickSubtitle(plain.id) }
+            assertTrue(until(5) { now.subtitles.any { it.selected && it.label == plain.label && !it.second } })
+            main { play.pickSecond(signs.id) }
+            val both = until(12) { now.subtitles.any { it.second } }
+            main { play.player.seekTo(3000) }
+            SystemClock.sleep(1800)
+            val w = main { play.words }
+            say("two at once on $engine: ${now.facts.way} first ${w.first.map { it.text ?: "picture" }} second ${w.second.map { it.text ?: "picture" }} tracks ${now.subtitles}")
+            shot("two-subtitles-$engine")
+            assertTrue("$engine second", both)
+            assertTrue("$engine first words", w.first.isNotEmpty())
+            assertTrue("$engine second words", w.second.isNotEmpty())
+        }
+        app.prefs.engine.value = Engine.Auto
     }
 }

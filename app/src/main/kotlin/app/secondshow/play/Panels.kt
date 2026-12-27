@@ -84,8 +84,6 @@ private fun SubtitlePanel(app: App, now: Now) = Page {
     Slide("Size", size, 0.5f..2.2f, 0.05f, "${Math.round(size * 100)}%", rest = 1f) { prefs.subSize.value = it }
     val lift by prefs.subLift.live.collectAsState()
     Slide("Height", lift, 0f..0.4f, 0.01f, "${Math.round(lift * 100)}%") { prefs.subLift.value = it }
-    val box by prefs.subBox.live.collectAsState()
-    Switch("Dark box behind words", box) { prefs.subBox.value = it }
     val bold by prefs.subBold.live.collectAsState()
     Switch("Bold", bold) { prefs.subBold.value = it }
     Words("Styled and picture subtitles keep the look their film gave them.", LocalPrint.current.small, Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim)
@@ -211,7 +209,7 @@ private fun FactsPanel(app: App, activity: PlayerActivity, now: Now) = Page {
         val manager = activity.getSystemService(BatteryManager::class.java)
         val seen = ArrayList<Float>()
         while (isActive) {
-            app.playback.player.videoDecoderCounters?.let { it.ensureUpdated(); dropped = it.droppedBufferCount; drawn = it.renderedOutputBufferCount }
+            app.playback.frames()?.let { (a, b) -> drawn = a; dropped = b }
             val b = activity.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val volts = (b?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, 0) ?: 0) / 1000f
             val plugged = (b?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
@@ -230,7 +228,7 @@ private fun FactsPanel(app: App, activity: PlayerActivity, now: Now) = Page {
     val hdr = if (Build.VERSION.SDK_INT >= 34) display?.mode?.supportedHdrTypes?.toList() else @Suppress("DEPRECATION") display?.hdrCapabilities?.supportedHdrTypes?.toList()
     val rows = listOfNotNull(
         "Picture" to listOfNotNull(f.codec.ifEmpty { null }, if (f.width > 0) "${f.width}×${f.height}" else null, if (f.rate > 0) "${Math.round(f.rate * 100) / 100.0} fps" else null, f.hdr ?: "SDR").joinToString(", "),
-        "Shown by" to when (f.way) { Way.Chip -> "the video chip, straight to the screen"; Way.PhoneSoftware -> "Android, in software"; Way.OwnSoftware -> "Second Show, in software"; null -> "nothing yet" },
+        "Shown by" to when (f.way) { Way.Chip -> "the video chip, straight to the screen"; Way.PhoneSoftware -> "Android, in software"; Way.OwnSoftware -> "Second Show, in software"; Way.Mpv -> "mpv, redrawing every frame"; null -> "nothing yet" },
         "Decoder" to f.decoder.ifEmpty { "none" },
         "Read by" to if (f.ffmpegReader) "FFmpeg" else "Android",
         "Sound" to f.audio.ifEmpty { "none" },

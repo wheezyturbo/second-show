@@ -8,6 +8,7 @@ import android.os.Build
 import android.util.LruCache
 import android.util.Size
 import app.secondshow.model.Film
+import app.secondshow.net.Net
 import io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** A frame from each film. A black first frame is no use to anyone, so those are taken again from further in. */
-class Stills(private val context: Context) {
+class Stills(private val context: Context, private val net: Net) {
     private val memory = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 8).toInt()) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
@@ -60,7 +61,7 @@ class Stills(private val context: Context) {
     }
 
     private fun dig(film: Film, uri: Uri): Bitmap? = runCatching {
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { fd ->
+        (if (Net.isNet(film.uri)) net.descriptor(uri) else context.contentResolver.openFileDescriptor(uri, "r"))?.use { fd ->
             MediaThumbnailRetriever().use { r ->
                 r.setDataSource(fd)
                 val length = film.durationMs.takeIf { it > 0 } ?: r.durationMillis

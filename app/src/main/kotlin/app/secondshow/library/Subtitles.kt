@@ -19,8 +19,8 @@ object Subtitles {
     data class Ready(val uri: Uri, val mime: String, val label: String, val language: String?)
 
     /** Copies the file next to the app as UTF-8, because players guess wrong about old encodings. */
-    fun prepare(context: Context, source: Uri, name: String, filmName: String): Ready? = runCatching {
-        val raw = context.contentResolver.openInputStream(source)!!.use { it.readNBytesUpTo(16 shl 20) }
+    fun prepare(context: Context, source: Uri, name: String, filmName: String, far: (Uri, Int) -> ByteArray = { _, _ -> ByteArray(0) }): Ready? = runCatching {
+        val raw = if (source.scheme == "net") far(source, 16 shl 20) else context.contentResolver.openInputStream(source)!!.use { it.readNBytesUpTo(16 shl 20) }
         val text = decode(raw)
         val end = name.substringAfterLast('.', "").lowercase()
         val mime = mimes[end] ?: guess(text) ?: return null

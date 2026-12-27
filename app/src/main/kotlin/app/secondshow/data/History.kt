@@ -11,20 +11,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /** What was picked for one film, so it opens the way it was left. */
-data class Picks(val audio: String? = null, val subtitle: String? = null, val sidecar: String? = null, val audioDelay: Int = 0, val subDelay: Int = 0)
+data class Picks(
+    val audio: String? = null, val subtitle: String? = null, val sidecar: String? = null, val audioDelay: Int? = null, val subDelay: Int? = null,
+    val second: String? = null, val subSpeed: Float = 1f,
+)
 
 /**
  * Where every film was left. The list lives in memory and is written through on one thread,
  * so saving a place never waits for the disk and never gets lost between two saves.
  */
 class History(context: Context) {
-    private val helper = object : SQLiteOpenHelper(context, "history.db", null, 1) {
+    private val helper = object : SQLiteOpenHelper(context, "history.db", null, 2) {
         override fun onCreate(db: SQLiteDatabase) = db.execSQL(
             "CREATE TABLE places(key TEXT PRIMARY KEY, uri TEXT, name TEXT, folder TEXT, position INTEGER, duration INTEGER, seen INTEGER, " +
-                "finished INTEGER, audio TEXT, subtitle TEXT, sidecar TEXT, audio_delay INTEGER, sub_delay INTEGER)",
+                "finished INTEGER, audio TEXT, subtitle TEXT, sidecar TEXT, audio_delay INTEGER, sub_delay INTEGER, second TEXT, sub_speed REAL)",
         )
 
-        override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) = Unit
+        override fun onUpgrade(db: SQLiteDatabase, from: Int, to: Int) {
+            if (from < 2) { db.execSQL("ALTER TABLE places ADD COLUMN second TEXT"); db.execSQL("ALTER TABLE places ADD COLUMN sub_speed REAL") }
+        }
     }
     private val writer = Executors.newSingleThreadExecutor { Thread(it, "history") }
     private val picks = HashMap<String, Picks>()
@@ -37,13 +42,13 @@ class History(context: Context) {
 
     init {
         val all = HashMap<String, Place>()
-        helper.readableDatabase.rawQuery("SELECT key,uri,name,folder,position,duration,seen,finished,audio,subtitle,sidecar,audio_delay,sub_delay FROM places", null).use { c ->
+        helper.readableDatabase.rawQuery("SELECT key,uri,name,folder,position,duration,seen,finished,audio,subtitle,sidecar,audio_delay,sub_delay,second,sub_speed FROM places", null).use { c ->
             while (c.moveToNext()) {
                 val key = c.getString(0)
                 all[key] = Place(key, c.getLong(4), c.getLong(5), c.getLong(6), c.getInt(7) != 0)
-                picks[key] = Picks(c.getString(8), c.getString(9), c.getString(10), c.getInt(11), c.getInt(12))
+                picks[key] = Picks(c.getString(8), c.getString(9), c.getString(10), if (c.isNull(11)) null else c.getInt(11), if (c.isNull(12)) null else c.getInt(12), c.getString(13), if (c.isNull(14)) 1f else c.getFloat(14))
                 val uri = c.getString(1)
-                if (uri != null && uri.startsWith("http")) visitors[key] = Film(key, uri, c.getString(2) ?: uri, c.getLong(5), folderId = c.getString(3).orEmpty())
+                if (uri != null && (uri.startsWith("http") || uri.startsWith("net://"))) visitors[key] = Film(key, uri, c.getString(2) ?: uri, c.getLong(5), folderId = c.getString(3).orEmpty())
             }
         }
         flow = MutableStateFlow(all)
@@ -52,7 +57,7 @@ class History(context: Context) {
     fun save(film: Film, positionMs: Long, durationMs: Long, finished: Boolean) {
         val place = Place(film.key, positionMs, durationMs, System.currentTimeMillis(), finished)
         flow.value = flow.value + (film.key to place)
-        if (film.uri.startsWith("http")) synchronized(visitors) { visitors[film.key] = film }
+        if (film.uri.startsWith("http") || film.uri.startsWith("net://")) synchronized(visitors) { visitors[film.key] = film }
         write(film.key) {
             put("uri", film.uri); put("name", film.fileName); put("folder", film.folderId)
             put("position", positionMs); put("duration", durationMs); put("seen", place.seenAt); put("finished", if (finished) 1 else 0)
@@ -65,7 +70,7 @@ class History(context: Context) {
         val p = change(picks(key))
         picks[key] = p
         write(key) {
-            put("audio", p.audio); put("subtitle", p.subtitle); put("sidecar", p.sidecar); put("audio_delay", p.audioDelay); put("sub_delay", p.subDelay)
+            put("audio", p.audio); put("subtitle", p.subtitle); put("sidecar", p.sidecar); put("audio_delay", p.audioDelay); put("sub_delay", p.subDelay); put("second", p.second); put("sub_speed", p.subSpeed)
         }
     }
 

@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -17,6 +19,8 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.text.Cue
+import androidx.media3.common.text.CueGroup
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -24,33 +28,48 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.ScrubbingModeParameters
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.metadata.MetadataOutput
 import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.MergingMediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.exoplayer.source.TrackGroupArray
+import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import app.secondshow.data.Engine
 import app.secondshow.data.History
 import app.secondshow.data.Prefs
+import app.secondshow.data.Watching
 import app.secondshow.library.Library
 import app.secondshow.library.Subtitles
 import app.secondshow.model.Chapter
 import app.secondshow.model.Film
 import app.secondshow.model.Track
 import app.secondshow.model.clock
+import app.secondshow.net.Net
+import app.secondshow.net.Post
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegMediaSourceFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegTextRenderer
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
-import io.github.anilbeesetti.nextlib.media3ext.renderer.subtitleDelayMilliseconds
+import io.github.anilbeesetti.nextlib.media3ext.renderer.NextTextRenderer
 import io.github.anilbeesetti.nextlib.mediainfo.MediaInfoBuilder
+import `is`.xyz.mpv.MPVLib
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +82,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Which part of the phone is turning the file into pictures. */
-enum class Way { Chip, PhoneSoftware, OwnSoftware }
+enum class Way { Chip, PhoneSoftware, OwnSoftware, Mpv }
 
 data class Facts(
     val way: Way? = null,
@@ -105,10 +124,13 @@ data class Now(
  *
  * Films go from the phone's own video chip straight to the screen. Nothing redraws the frames on the
  * way, which is what keeps HDR intact and the battery alone. When the chip can't take a film, or Android can't
- * read its container, FFmpeg takes over by itself and the film carries on from the same second.
+ * read its container, FFmpeg takes over by itself and the film carries on from the same second. When a film needs
+ * more than that, or someone asks for something a chip can't do, mpv's engine takes over the same way.
  */
 @OptIn(UnstableApi::class)
-class Playback(private val app: Context, private val prefs: Prefs, private val history: History, private val library: Library, private val scope: CoroutineScope) {
+class Playback(
+    private val app: Context, private val prefs: Prefs, private val history: History, private val library: Library, private val net: Net, private val scope: CoroutineScope,
+) {
     private val session = app.getSystemService(AudioManager::class.java).generateAudioSessionId()
     private val decoders = DecoderManager()
     val desk = SoundDesk(session)
@@ -136,30 +158,64 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     private var controller: ListenableFuture<MediaController>? = null
     private var chapterJob: Job? = null
 
+    val setup = MpvSetup(app, prefs, net)
+
+    /** The subtitle track the second set of renderers takes, and the first set leaves alone. */
+    @Volatile private var secondFormat: Format? = null
+    private val texts = ArrayList<Picky>()
+    private var secondsAt = 0
+
     private val renderers = object : NextRenderersFactory(app) {
+        override fun createRenderers(handler: Handler, video: VideoRendererEventListener, audio: AudioRendererEventListener, text: TextOutput, metadata: MetadataOutput): Array<Renderer> {
+            val all = super.createRenderers(handler, video, audio, text, metadata)
+                .map { if (it.trackType == C.TRACK_TYPE_TEXT) Picky(it) { f -> f != secondFormat }.also(texts::add) else it }
+            val under = object : TextOutput {
+                override fun onCues(group: CueGroup) { if (!onMpv) { secondWords = group.cues; speak() } }
+            }
+            val looper = Looper.getMainLooper()
+            secondsAt = all.size
+            return (all + listOf(FfmpegTextRenderer(app, under, looper, setup.fonts), NextTextRenderer(under, looper)).map { Picky(it) { f -> f == secondFormat }.also(texts::add) }).toTypedArray()
+        }
+
+        override fun buildTextRenderers(context: Context, output: TextOutput, looper: Looper, mode: Int, out: ArrayList<Renderer>) {
+            out.add(FfmpegTextRenderer(context, output, looper, setup.fonts))
+            out.add(NextTextRenderer(output, looper))
+        }
+
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
             ShiftedSink(
-                DefaultAudioSink.Builder(context).setEnableFloatOutput(enableFloatOutput)
+                DefaultAudioSink.Builder(context).setAudioProcessors(arrayOf(Mixer { prefs.channels.value })).setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams).build(),
             ) { shiftUs }
     }.apply { setDecoderManager(decoders) }
 
-    private val data = DefaultDataSource.Factory(
-        app, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15_000).setReadTimeoutMs(20_000),
-    )
+    private val web = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setConnectTimeoutMs(15_000).setReadTimeoutMs(20_000)
+    private val data = DefaultDataSource.Factory(app, Post(net, web))
+
+    /** Sound files added to a film by hand. */
+    private val sounds = HashMap<String, List<Pair<Uri, String>>>()
 
     /** Android's readers first, FFmpeg's for the containers Android can't open. */
     private val sources = object : MediaSource.Factory {
         private val usual = DefaultMediaSourceFactory(app, FfmpegSubtitleExtractorsFactory()).setDataSourceFactory(data).withFfmpegSubtitles(data)
         private val spare = FfmpegMediaSourceFactory(data)
+        /** Turns styled subtitles into plain words, for people who want one look for everything. */
+        private val plain = DefaultMediaSourceFactory(app).setDataSourceFactory(data)
         override fun setDrmSessionManagerProvider(provider: DrmSessionManagerProvider): MediaSource.Factory = apply { usual.setDrmSessionManagerProvider(provider) }
         override fun setLoadErrorHandlingPolicy(policy: LoadErrorHandlingPolicy): MediaSource.Factory = apply { usual.setLoadErrorHandlingPolicy(policy) }
         override fun getSupportedTypes(): IntArray = usual.supportedTypes
         override fun createMediaSource(item: MediaItem): MediaSource =
-            if (item.mediaId in byFfmpeg) spare.createMediaSource(item) else usual.createMediaSource(item)
+            (if (item.mediaId in byFfmpeg) spare else if (prefs.subPlain.value) plain else usual).createMediaSource(item).let { film ->
+                val extra = sounds[item.mediaId].orEmpty()
+                if (extra.isEmpty()) film else MergingMediaSource(
+                    true, false, film,
+                    *extra.map { (uri, _) -> ProgressiveMediaSource.Factory(data).createMediaSource(MediaItem.fromUri(uri)) }.toTypedArray(),
+                )
+            }
     }
 
-    val player: ExoPlayer = ExoPlayer.Builder(app, renderers, sources)
+    /** Android's player, on the video chip. */
+    val chip: ExoPlayer = ExoPlayer.Builder(app, renderers, sources)
         .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -175,22 +231,178 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         .setScrubbingModeParameters(ScrubbingModeParameters.DEFAULT.buildUpon().setFractionalSeekTolerance(0.0005, 0.0005).build())
         .build()
 
+    /** mpv's engine. Nothing of it is loaded until a film needs it. */
+    private val mpvLazy = lazy {
+        MpvPlayer(app, session, setup).apply {
+            onCues = { a, b -> if (onMpv) { firstWords = a; secondWords = b; speak() } }
+            onFacts = { if (onMpv) mpvFacts() }
+            onChapters = { list -> if (onMpv && list.size > 1) flow.value = flow.value.copy(chapters = list) }
+        }
+    }
+    val mpv: MpvPlayer by mpvLazy
+
+    /** Whichever of the two is running. */
+    var player: Player = chip
+        private set
+    val onMpv: Boolean get() = player !== chip
+
     val loudness = Loudness(app, { desk }) { player.volume = it }
+    private val ear = Ear()
+    private val listeners = arrayListOf<Player.Listener>(ear)
 
     init {
-        decoders.attach(player)
-        player.audioSessionId = session
-        player.addListener(Ear())
-        player.addAnalyticsListener(Gauge())
-        player.skipSilenceEnabled = prefs.skipSilence.value
-        player.pauseAtEndOfMediaItems = !prefs.autoNext.value
+        decoders.attach(chip)
+        chip.audioSessionId = session
+        chip.addListener(ear)
+        chip.addAnalyticsListener(Gauge())
+        chip.skipSilenceEnabled = prefs.skipSilence.value
+        setup.soundsFor = { key -> sounds[key].orEmpty().map { (uri, name) -> (runCatching { "fdclose://" + app.contentResolver.openFileDescriptor(uri, "r")!!.detachFd() }.getOrDefault(uri.toString())) to name } }
+        ending()
         applyDesk()
+    }
+
+    // ---- Two engines, one player
+
+    private var screen: FilmScreen? = null
+    var onSwitch: (Player) -> Unit = {}
+
+    fun listen(l: Player.Listener) { listeners += l; player.addListener(l) }
+    fun unlisten(l: Player.Listener) { listeners -= l; player.removeListener(l) }
+
+    fun show(s: FilmScreen) {
+        screen?.let { if (it !== s) hide(it) }
+        screen = s
+        s.use(onMpv)
+        player.setVideoSurfaceView(s.surface)
+        speak()
+    }
+
+    fun hide(s: FilmScreen) {
+        if (screen !== s) return
+        player.clearVideoSurfaceView(s.surface)
+        screen = null
+    }
+
+    private var firstWords: List<Cue> = emptyList()
+    private var secondWords: List<Cue> = emptyList()
+    val words: Pair<List<Cue>, List<Cue>> get() = firstWords to secondWords
+    private fun speak() { screen?.show(firstWords, secondWords) }
+
+    /** Films no chip and no phone knows. Going to mpv straight away saves trying everything else first. */
+    private val mpvFirst = setOf("wmv", "asf", "rm", "rmvb", "ra", "wtv", "nsv", "nut", "roq", "vqa", "mlv", "drc")
+    private val byMpv = HashSet<String>()
+    private var shutting: Job? = null
+
+    private fun wantsMpv(film: Film) = prefs.engine.value == Engine.Mpv || setup.busy || film.key in byMpv || film.fileName.substringAfterLast('.', "").lowercase() in mpvFirst
+
+    /** Changes engines with nothing on. The film is put in afterwards. */
+    private fun use(other: Boolean) {
+        if (other == onMpv) return
+        val from = player
+        listeners.forEach(from::removeListener)
+        screen?.let { from.clearVideoSurfaceView(it.surface) }
+        from.stop()
+        from.clearMediaItems()
+        val to: Player = if (other) mpv else chip
+        shutting?.cancel()
+        // Memory is given back a little later, in case the film before this one comes back.
+        if (!other) shutLater()
+        player = to
+        firstWords = emptyList()
+        secondWords = emptyList()
+        secondFormat = null
+        to.volume = from.volume
+        to.trackSelectionParameters = from.trackSelectionParameters.buildUpon().clearOverrides().build()
+        listeners.forEach(to::addListener)
+        screen?.let { it.use(other); to.setVideoSurfaceView(it.surface) }
+        ending()
+        speak()
+        onSwitch(to)
+    }
+
+    private fun shutLater() {
+        if (!mpvLazy.isInitialized()) return
+        shutting?.cancel()
+        shutting = scope.launch { delay(20_000); if (!onMpv || flow.value.film == null) mpv.shut() }
+    }
+
+    /** Hands the film that is on to the other engine, at the same second. */
+    private fun swap(other: Boolean) {
+        val i = player.currentMediaItemIndex
+        val at = player.currentPosition
+        val go = player.playWhenReady
+        val speed = player.playbackParameters
+        settled = emptySet()
+        reloading = true
+        use(other)
+        reloading = false
+        flow.value = flow.value.copy(facts = Facts(), trouble = null, waiting = true)
+        flow.value.film?.let(::settle)
+        player.playbackParameters = speed
+        player.setMediaItems(queue.map(::item), i, at)
+        player.playWhenReady = go
+        player.prepare()
+    }
+
+    /** Something about the picture or the engine was changed in the panels. */
+    fun rethink() {
+        val film = flow.value.film ?: return
+        val want = wantsMpv(film)
+        if (want != onMpv) swap(want)
+    }
+
+    fun look() { mpvLive { setup.look() }; rethink() }
+    fun picture() { mpvLive { setup.picture() }; rethink() }
+    fun mpvLive(change: () -> Unit) { if (mpvLazy.isInitialized()) mpv.live(change) }
+
+    /** For settings mpv only reads when it starts. */
+    fun mpvAgain() {
+        if (!mpvLazy.isInitialized()) return
+        if (onMpv) mpv.restart() else mpv.shut()
+        rethink()
+    }
+
+    private fun ending() {
+        val stop = !prefs.autoNext.value || sleepAt.value == 0L
+        chip.pauseAtEndOfMediaItems = stop
+        if (mpvLazy.isInitialized()) mpv.pauseAtEnd = stop
+        player.repeatMode = when (prefs.watching.value) { Watching.Next -> Player.REPEAT_MODE_OFF; Watching.One -> Player.REPEAT_MODE_ONE; Watching.All -> Player.REPEAT_MODE_ALL }
+    }
+
+    fun watching(w: Watching) { prefs.watching.value = w; ending(); tell() }
+
+    private var ordered: List<Film> = emptyList()
+
+    /** Mixes the films around the one that is on, or puts them back. */
+    fun shuffle(on: Boolean) {
+        prefs.shuffle.value = on
+        val film = flow.value.film ?: return
+        if (queue.size < 2) return
+        if (on) ordered = queue
+        rearrange(if (on) listOf(film) + queue.filter { it.key != film.key }.shuffled() else ordered.takeIf { l -> l.any { it.key == film.key } } ?: queue)
+    }
+
+    /** A new order for the queue. The film that is on doesn't notice. */
+    fun rearrange(list: List<Film>) {
+        val key = player.currentMediaItem?.mediaId ?: return
+        val i = list.indexOfFirst { it.key == key }
+        if (i < 0) return
+        queue = list
+        reloading = true
+        val at = player.currentMediaItemIndex
+        if (at + 1 < player.mediaItemCount) player.removeMediaItems(at + 1, player.mediaItemCount)
+        if (at > 0) player.removeMediaItems(0, at)
+        if (i + 1 < list.size) player.addMediaItems(1, list.subList(i + 1, list.size).map(::item))
+        if (i > 0) player.addMediaItems(0, list.subList(0, i).map(::item))
+        reloading = false
+        tell()
     }
 
     // ---- Opening films
 
-    fun open(film: Film, among: List<Film> = listOf(film), fromStart: Boolean = false) {
-        val list = if (among.any { it.uri == film.uri }) among else listOf(film)
+    fun open(film: Film, among: List<Film> = listOf(film), fromStart: Boolean = false, at: Long = -1, headers: Map<String, String> = emptyMap()) {
+        ordered = if (among.any { it.uri == film.uri }) among else listOf(film)
+        val list = if (prefs.shuffle.value) listOf(film) + ordered.filter { it.uri != film.uri }.shuffled() else ordered
         remember()
         opened++
         settled = emptySet()
@@ -200,12 +412,20 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         decoders.selectVideoDecoder(DecoderMode.AUTO)
         decoders.selectAudioDecoder(DecoderMode.AUTO)
         val index = list.indexOfFirst { it.uri == film.uri }.coerceAtLeast(0)
-        val start = if (fromStart) 0L else placeFor(film)
+        val start = if (at >= 0) at else if (fromStart) 0L else placeFor(film)
+        web.setDefaultRequestProperties(headers)
+        setup.headers = headers
+        setup.mirrored = false
+        setup.upsideDown = false
         flow.value = Now(film = film, waiting = true, speed = prefs.speed.value, soundOnly = flow.value.soundOnly)
         val speed = if (prefs.keepSpeed.value) prefs.speed.value else 1f
-        player.playbackParameters = PlaybackParameters(speed)
+        reloading = true
+        use(wantsMpv(film))
+        reloading = false
+        player.playbackParameters = pace(speed)
         prefer()
         settle(film)
+        mpvLive { setup.look() }
         opening?.cancel()
         opening = scope.launch {
             // Finding subtitles beside the film takes a few milliseconds, and having them now saves opening it twice.
@@ -279,17 +499,31 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         return queue.getOrNull(player.currentMediaItemIndex)?.takeIf { it.key == id } ?: queue.firstOrNull { it.key == id }
     }
 
+    private var late = 0
+    private var pace = 1f
+
     private fun settle(film: Film) {
         val picks = history.picks(film.key)
-        shiftUs = picks.audioDelay * 1000L
-        runCatching { player.subtitleDelayMilliseconds = picks.subDelay.toLong() }
+        shiftUs = (picks.audioDelay ?: prefs.soundDelay.value) * 1000L
+        late = picks.subDelay ?: prefs.firstDelay.value
+        pace = picks.subSpeed
+        delays()
     }
+
+    private fun delays() {
+        texts.forEach { it.clock?.syncOffsetMilliseconds = late.toLong(); it.clock?.syncSpeedMultiplier = pace }
+        setup.onStart = { setup.delays(late, (shiftUs / 1000).toInt(), pace) }
+        mpvLive { setup.onStart() }
+    }
+
+    /** Faster speech in its own voice, or higher with the speed like an old tape. */
+    private fun pace(speed: Float) = PlaybackParameters(speed, if (prefs.keepPitch.value) 1f else speed)
 
     private suspend fun findSidecars(film: Film) {
         if (film.uri.startsWith("http") || sidecars.containsKey(film.key)) return
         val kept = history.picks(film.key).sidecar
         sidecars[film.key] = withContext(Dispatchers.IO) {
-            val near = library.sidecars(film).mapNotNull { Subtitles.prepare(app, it.uri, it.name, film.fileName) }
+            val near = (if (Net.isNet(film.uri)) net.sidecars(film) else library.sidecars(film)).mapNotNull { Subtitles.prepare(app, it.uri, it.name, film.fileName, net::all) }
             val picked = kept?.let(Uri::parse)?.takeIf { u -> near.none { it.uri == u } && u.path?.let { java.io.File(it).exists() } == true }
             near + listOfNotNull(picked?.let { Subtitles.prepare(app, it, it.lastPathSegment ?: "", "") })
         }
@@ -314,7 +548,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             if (film.uri.startsWith("http")) return@launch
             val chapters = withContext(Dispatchers.IO) {
                 runCatching {
-                    app.contentResolver.openFileDescriptor(Uri.parse(film.uri), "r")?.use { fd ->
+                    Uri.parse(film.uri).let { if (Net.isNet(film.uri)) net.descriptor(it) else app.contentResolver.openFileDescriptor(it, "r") }?.use { fd ->
                         MediaInfoBuilder().from(fd).build()?.let { info ->
                             val list = info.chapters.sortedBy { it.start }.mapIndexed { i, c -> Chapter(c.title?.takeIf { it.isNotBlank() } ?: "Chapter ${i + 1}", c.start) }
                             info.release()
@@ -364,21 +598,39 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     private var scrubWasPlaying = false
     fun scrubStart() {
         scrubWasPlaying = player.playWhenReady
-        player.isScrubbingModeEnabled = true
+        if (onMpv) mpv.rough = true else chip.isScrubbingModeEnabled = true
     }
 
     fun scrubTo(ms: Long) = player.seekTo(ms.coerceIn(0, length().coerceAtLeast(0)))
 
     fun scrubEnd() {
-        player.isScrubbingModeEnabled = false
+        if (onMpv) { mpv.rough = false; player.seekTo(player.currentPosition) } else chip.isScrubbingModeEnabled = false
         player.playWhenReady = scrubWasPlaying
         remember()
     }
 
     fun speed(v: Float, keep: Boolean = true) {
-        player.setPlaybackSpeed(v)
+        player.playbackParameters = pace(v)
         if (keep) prefs.speed.value = v
     }
+
+    fun keepPitch(on: Boolean) {
+        prefs.keepPitch.value = on
+        player.playbackParameters = pace(player.playbackParameters.speed)
+        mpvLive { setup.sound() }
+    }
+
+    /** One frame on or back. */
+    fun step(forward: Boolean) {
+        player.pause()
+        if (onMpv) mpv.live { MPVLib.command(if (forward) "frame-step" else "frame-back-step") } else {
+            val rate = flow.value.facts.rate.takeIf { it > 1f } ?: 24f
+            val one = Math.round(1000.0 / rate).coerceAtLeast(1)
+            chip.setSeekParameters(androidx.media3.exoplayer.SeekParameters.EXACT)
+            chip.seekTo((chip.currentPosition + if (forward) one else -one).coerceIn(0, length()))
+        }
+    }
+
 
     fun length(): Long = player.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: flow.value.film?.durationMs ?: 0
 
@@ -388,10 +640,54 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         val key = flow.value.film?.key ?: return
         prefs.subsOff.value = id == null
         history.choose(key) { it.copy(subtitle = id ?: "off") }
+        val second = flow.value.subtitles.firstOrNull { it.second }
+        if (second != null && (id == null || second.id == id)) pickSecond(null)
         if (id == null) {
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_TEXT).setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()
         } else pick(C.TRACK_TYPE_TEXT, id)
     }
+
+    /** A second subtitle at the same time as the first, for learning a language or watching together. */
+    fun pickSecond(id: String?) {
+        val key = flow.value.film?.key ?: return
+        val main = flow.value.subtitles.firstOrNull { it.selected && !it.second }
+        if (id != null && main == null) { pickSubtitle(id); return }
+        if (id != null && main?.id == id) return
+        history.choose(key) { it.copy(second = id ?: "off") }
+        prefs.secondLanguage.value = id?.let { find(player.currentTracks, C.TRACK_TYPE_TEXT, it) }?.let { (g, i) -> g.getTrackFormat(i).language }.orEmpty()
+        applySecond(id)
+    }
+
+    private fun applySecond(id: String?) {
+        val found = id?.let { find(player.currentTracks, C.TRACK_TYPE_TEXT, it) }
+        if (onMpv) { mpv.second(found?.first?.getTrackFormat(found.second)?.id); heard(player.currentTracks); return }
+        val format = found?.first?.getTrackFormat(found.second)
+        if (format == secondFormat) return
+        // The first one is named outright, or the player would take the second one for it.
+        val main = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.firstNotNullOfOrNull { g -> (0 until g.length).firstOrNull { g.isTrackSelected(it) && g.getTrackFormat(it) != secondFormat && g.getTrackFormat(it) != format }?.let { g to it } }
+        secondFormat = format
+        val selector = chip.trackSelector as DefaultTrackSelector
+        val b = selector.buildUponParameters()
+        if (main != null) b.setOverrideForType(TrackSelectionOverride(main.first.mediaTrackGroup, main.second))
+        for (r in secondsAt..secondsAt + 1) {
+            @Suppress("DEPRECATION") b.clearSelectionOverrides(r)
+            if (found != null) @Suppress("DEPRECATION") b.setSelectionOverride(r, TrackGroupArray(found.first.mediaTrackGroup), DefaultTrackSelector.SelectionOverride(0, found.second))
+        }
+        selector.setParameters(b)
+        if (format == null) { secondWords = emptyList(); speak() }
+    }
+
+    suspend fun addSound(uri: Uri) {
+        val film = flow.value.film ?: return
+        val name = withContext(Dispatchers.IO) { Subtitles.nameOf(app, uri) }
+        sounds[film.key] = sounds[film.key].orEmpty().filter { it.first != uri } + (uri to name)
+        choosingSound = true
+        settled = emptySet()
+        reload()
+        note("Sound added: $name")
+    }
+
+    private var choosingSound = false
 
     private fun pick(type: Int, id: String) {
         val key = flow.value.film?.key ?: return
@@ -411,6 +707,9 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     private fun find(tracks: Tracks, type: Int, id: String): Pair<Tracks.Group, Int>? {
         val groups = tracks.groups.filter { it.type == type }
         groups.forEachIndexed { g, group -> for (i in 0 until group.length) if (idOf(group.getTrackFormat(i), g, i) == id) return group to i }
+        // The other engine counts tracks its own way. What the track says it is still tells.
+        val says = id.split('.', limit = 3).getOrNull(2)?.takeIf { it.length > 1 } ?: return null
+        groups.forEachIndexed { g, group -> for (i in 0 until group.length) if (idOf(group.getTrackFormat(i), g, i).split('.', limit = 3).last() == says) return group to i }
         return null
     }
 
@@ -429,7 +728,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
 
     suspend fun addSubtitle(uri: Uri) {
         val film = flow.value.film ?: return
-        val ready = withContext(Dispatchers.IO) { Subtitles.prepare(app, uri, Subtitles.nameOf(app, uri), film.fileName) }
+        val ready = withContext(Dispatchers.IO) { Subtitles.prepare(app, uri, Subtitles.nameOf(app, uri), film.fileName, net::all) }
         if (ready == null) {
             note("That file isn't a subtitle I can read. SRT, ASS and VTT work.")
             return
@@ -448,12 +747,21 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     fun audioDelay(): Int = (shiftUs / 1000).toInt()
     fun audioDelay(ms: Int) {
         shiftUs = ms * 1000L
+        delays()
         flow.value.film?.let { f -> history.choose(f.key) { it.copy(audioDelay = ms) } }
     }
 
-    fun subDelay(): Int = runCatching { player.subtitleDelayMilliseconds.toInt() }.getOrDefault(0)
+    fun subSpeed(): Float = pace
+    fun subSpeed(v: Float) {
+        pace = v
+        delays()
+        flow.value.film?.let { f -> history.choose(f.key) { it.copy(subSpeed = v) } }
+    }
+
+    fun subDelay(): Int = late
     fun subDelay(ms: Int) {
-        runCatching { player.subtitleDelayMilliseconds = ms.toLong() }
+        late = ms
+        delays()
         flow.value.film?.let { f -> history.choose(f.key) { it.copy(subDelay = ms) } }
     }
 
@@ -461,12 +769,12 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
 
     fun skipSilence(on: Boolean) {
         prefs.skipSilence.value = on
-        player.skipSilenceEnabled = on
+        chip.skipSilenceEnabled = on
     }
 
     fun autoNext(on: Boolean) {
         prefs.autoNext.value = on
-        player.pauseAtEndOfMediaItems = !on
+        ending()
     }
 
     /** First press marks the start, second the end, third lets go. */
@@ -484,6 +792,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
 
     fun decoder(own: Boolean) {
         decoders.selectVideoDecoder(if (own) DecoderMode.FFMPEG else DecoderMode.AUTO)
+        if (onMpv) mpvLive { MPVLib.setPropertyString("hwdec", if (own) "no" else "mediacodec-copy,no") }
         flow.value.film?.let { tried[it.key] = if (own) 9 else 0 }
     }
 
@@ -504,10 +813,10 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     fun sleep(minutes: Int?) {
         sleeper?.cancel()
         sleepAt.value = null
-        player.pauseAtEndOfMediaItems = !prefs.autoNext.value
+        ending()
         when (minutes) {
             null -> Unit
-            0 -> { player.pauseAtEndOfMediaItems = true; sleepAt.value = 0 }
+            0 -> { sleepAt.value = 0; ending() }
             else -> {
                 sleepAt.value = System.currentTimeMillis() + minutes * 60_000L
                 sleeper = scope.launch {
@@ -532,7 +841,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
 
     private fun keep(film: Film, at: Long, length: Long) {
         if (length < 60_000 || player.isCurrentMediaItemLive || at < 0) return
-        val credits = (length / 25).coerceIn(5_000, 300_000)
+        val credits = (length * (100 - prefs.watchedAt.value) / 100).coerceIn(5_000, 900_000)
         val done = at >= length - credits
         if (at < 3_000 && history.places.value[film.key] == null) return
         history.save(film.copy(durationMs = length), if (done) 0 else at, length, done)
@@ -563,6 +872,7 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         remember()
         player.stop()
         player.clearMediaItems()
+        shutLater()
         ticker?.cancel()
         sleep(null)
         controller?.let { MediaController.releaseFuture(it) }
@@ -582,21 +892,28 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
 
     // ---- What the player reports
 
+    private fun tell() {
+        val p = player
+        flow.value = flow.value.copy(
+            playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE,
+            waiting = p.playbackState == Player.STATE_BUFFERING, ended = p.playbackState == Player.STATE_ENDED,
+            durationMs = length(), live = p.isCurrentMediaItemLive, hasNext = p.hasNextMediaItem(),
+            hasPrevious = p.hasPreviousMediaItem(), speed = p.playbackParameters.speed,
+        )
+    }
+
     private inner class Ear : Player.Listener {
+        override fun onCues(group: CueGroup) { if (!onMpv) { firstWords = group.cues; speak() } }
+
         override fun onEvents(p: Player, events: Player.Events) {
-            flow.value = flow.value.copy(
-                playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE,
-                waiting = p.playbackState == Player.STATE_BUFFERING, ended = p.playbackState == Player.STATE_ENDED,
-                durationMs = length(), live = p.isCurrentMediaItemLive, hasNext = p.hasNextMediaItem(),
-                hasPrevious = p.hasPreviousMediaItem(), speed = p.playbackParameters.speed,
-            )
+            tell()
             if (events.contains(Player.EVENT_PLAY_WHEN_READY_CHANGED) && !p.playWhenReady) remember()
         }
 
         override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                 queue.firstOrNull { it.key == old.mediaItem?.mediaId }?.let { keep(it, old.positionMs, flow.value.durationMs.coerceAtLeast(old.positionMs)) }
-            } else if (reason == Player.DISCONTINUITY_REASON_SEEK && !reloading && !player.isScrubbingModeEnabled && old.mediaItemIndex == new.mediaItemIndex) {
+            } else if (reason == Player.DISCONTINUITY_REASON_SEEK && !reloading && !chip.isScrubbingModeEnabled && old.mediaItemIndex == new.mediaItemIndex) {
                 current()?.let { keep(it, new.positionMs, length()) }
             }
         }
@@ -605,6 +922,9 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             if (reloading || item == null) return
             val film = current() ?: return
             if (film.key == flow.value.film?.key) return
+            secondFormat = null
+            setup.mirrored = false
+            setup.upsideDown = false
             flow.value = Now(film = film, waiting = true, speed = player.playbackParameters.speed, soundOnly = flow.value.soundOnly)
             openedAt = SystemClock.elapsedRealtime()
             settled = emptySet()
@@ -614,6 +934,15 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             readChapters(film)
             readyNext()
             val from = placeFor(film)
+            if (wantsMpv(film) != onMpv) {
+                // This one needs the other engine. The change waits until the player has finished telling everyone about it.
+                scope.launch(Dispatchers.Main) {
+                    if (flow.value.film?.key != film.key || wantsMpv(film) == onMpv) return@launch
+                    if (from > 0) player.seekTo(from)
+                    swap(!onMpv)
+                }
+                return
+            }
             if (from > 0) {
                 player.seekTo(from)
                 note("Carrying on from ${clock(from)}")
@@ -635,6 +964,14 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
                     }
                 }
             }
+            if (choosingSound) {
+                tracks.groups.lastOrNull { it.type == C.TRACK_TYPE_AUDIO }?.takeIf { tracks.groups.count { g -> g.type == C.TRACK_TYPE_AUDIO } > 1 }?.let { g ->
+                    choosingSound = false
+                    settled = setOf(key)
+                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, 0)).build()
+                    return
+                }
+            }
             if (choosing == null && tracks.groups.isNotEmpty() && !settled.contains(key)) {
                 settled = setOf(key)
                 val picks = history.picks(key)
@@ -646,8 +983,17 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
                     b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false).setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, i)); any = true
                 }
                 if (any) player.trackSelectionParameters = b.build()
+                heard(tracks)
+                val second = when (picks.second) {
+                    "off" -> null
+                    null -> prefs.secondLanguage.value.takeIf { it.isNotEmpty() }?.let { l ->
+                        tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }.withIndex().firstNotNullOfOrNull { (g, group) -> (0 until group.length).firstOrNull { group.getTrackFormat(it).language == l && !group.isTrackSelected(it) }?.let { idOf(group.getTrackFormat(it), g, it) } }
+                    }
+                    else -> picks.second
+                }
+                if (second != null && !prefs.subsOff.value) scope.launch(Dispatchers.Main) { if (flow.value.film?.key == key && flow.value.subtitles.any { it.selected }) applySecond(second) }
             }
-            flow.value = flow.value.copy(audio = listed(tracks, C.TRACK_TYPE_AUDIO), subtitles = listed(tracks, C.TRACK_TYPE_TEXT))
+            heard(tracks)
             // Nothing here can show this picture. A decoder that only says the film is bigger than it promises still gets to try.
             val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
             if (video.isNotEmpty() && video.none { it.isSupported(true) } && !flow.value.soundOnly) stepDown(key, null)
@@ -660,6 +1006,10 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         }
     }
 
+    private fun heard(tracks: Tracks) {
+        flow.value = flow.value.copy(audio = listed(tracks, C.TRACK_TYPE_AUDIO), subtitles = listed(tracks, C.TRACK_TYPE_TEXT))
+    }
+
     private var settled: Set<String> = emptySet()
 
     /** Something couldn't play. Try the next way of playing it, and only say so when there are none left. */
@@ -670,6 +1020,9 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
         val reading = code in 3000..3999 || code == PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE || code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED || code == PlaybackException.ERROR_CODE_UNSPECIFIED
         val showing = code in 4000..4999 || code == PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK
         when {
+            onMpv -> Unit
+            // The phone's own software can't show HDR as HDR. mpv at least keeps its light and dark where they belong.
+            showing && flow.value.facts.hdr != null && byMpv.add(key) -> { swap(true); return }
             code == PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED && step < 6 -> { tried[key] = step + 1; player.prepare(); return }
             reading && readersTried.add(key) -> { if (!byFfmpeg.add(key)) byFfmpeg -= key; reload(); return }
             // The sound's decoder can fail on its own. The picture then stays with the video chip.
@@ -686,14 +1039,21 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
             }
             showing && key !in byFfmpeg -> { byFfmpeg += key; readersTried += key; reload(); return }
             code in 5000..5999 && step < 3 -> { tried[key] = step + 1; player.prepare(); return }
+            code !in gone && byMpv.add(key) -> { swap(true); return }
         }
         flow.value = flow.value.copy(waiting = false, trouble = explain(code, error))
     }
 
-    private fun explain(code: Int, error: Throwable?): String = when {
-        generateSequence(error) { it.cause }.any { it.message?.startsWith("Unsupported FFmpeg extraction codec") == true } ->
-            "It was made with an old kind of video, like WMV, that Second Show can't play. VLC can."
-        else -> explain(code)
+    /** Troubles no other engine can help with. */
+    private val gone = setOf(
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, PlaybackException.ERROR_CODE_IO_NO_PERMISSION, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+        PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+    )
+
+    private fun explain(code: Int, error: Throwable?): String {
+        generateSequence(error) { it.cause }.firstOrNull { it is app.secondshow.net.NotAllowed || it is java.io.FileNotFoundException && flow.value.film?.uri?.let(Net::isNet) == true }?.let { return it.message!! }
+        if (flow.value.film?.uri?.let(Net::isNet) == true && generateSequence(error) { it.cause }.any { it is java.io.IOException && it !is androidx.media3.common.ParserException }) return "The other computer doesn't answer. Check that it's on, and that this phone is on the same network."
+        return if (onMpv && code !in gone) "This file is damaged, or it isn't a video." else explain(code)
     }
 
     private fun explain(code: Int): String = when (code) {
@@ -708,10 +1068,11 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     }
 
     fun retry() {
-        flow.value.film?.let { tried.remove(it.key); byFfmpeg.remove(it.key); readersTried.remove(it.key) }
+        val film = flow.value.film
+        film?.let { tried.remove(it.key); byFfmpeg.remove(it.key); readersTried.remove(it.key); byMpv.remove(it.key) }
         flow.value = flow.value.copy(trouble = null, waiting = true)
         decoders.selectVideoDecoder(DecoderMode.AUTO)
-        reload()
+        if (film != null && wantsMpv(film) != onMpv) swap(!onMpv) else reload()
     }
 
     private fun listed(tracks: Tracks, type: Int): List<Track> = buildList {
@@ -729,7 +1090,8 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
                     "forced".takeIf { f.selectionFlags and C.SELECTION_FLAG_FORCED != 0 },
                     "can't be played here".takeIf { !group.isTrackSupported(i) },
                 ).joinToString("  ·  ")
-                add(Track(idOf(f, g, i), name, detail, group.isTrackSelected(i)))
+                val under = type == C.TRACK_TYPE_TEXT && group.isTrackSelected(i) && if (onMpv) f.id != null && f.id == mpv.secondId() else f == secondFormat
+                add(Track(idOf(f, g, i), name, detail, group.isTrackSelected(i), under))
             }
         }
     }
@@ -745,6 +1107,31 @@ class Playback(private val app: Context, private val prefs: Prefs, private val h
     }
 
     private fun channels(n: Int): String? = when (n) { 1 -> "mono"; 2 -> "stereo"; 6 -> "5.1"; 8 -> "7.1"; in 3..16 -> "$n channels"; else -> null }
+
+    /** Frames shown and dropped so far. */
+    fun frames(): Pair<Int, Int>? {
+        if (!onMpv) return chip.videoDecoderCounters?.let { it.ensureUpdated(); it.renderedOutputBufferCount to it.droppedBufferCount }
+        if (!mpv.running) return null
+        return ((MPVLib.getPropertyInt("estimated-frame-number") ?: 0) to (MPVLib.getPropertyInt("frame-drop-count") ?: 0) + (MPVLib.getPropertyInt("decoder-frame-drop-count") ?: 0))
+    }
+
+    private fun mpvFacts() {
+        fun text(k: String) = MPVLib.getPropertyString(k)
+        val gamma = text("video-params/gamma")
+        val hdr = when (gamma) { "pq" -> "HDR10"; "hlg" -> "HLG HDR"; else -> null }
+        if (setup.hdr != (hdr != null)) { setup.hdr = hdr != null; setup.chooseChip() }
+        val by = text("hwdec-current")?.takeIf { it != "no" && it.isNotEmpty() }
+        facts {
+            it.copy(
+                way = Way.Mpv, decoder = by ?: "FFmpeg", hdr = hdr, ffmpegReader = true,
+                width = MPVLib.getPropertyInt("width") ?: it.width, height = MPVLib.getPropertyInt("height") ?: it.height,
+                rate = MPVLib.getPropertyDouble("container-fps")?.toFloat() ?: it.rate,
+                codec = text("video-format")?.let { c -> codecName(MpvPlayer.videoMime(c)) } ?: it.codec,
+                audio = listOfNotNull(text("audio-codec-name")?.let { c -> codecName(MpvPlayer.mimeOf(C.TRACK_TYPE_AUDIO, c)) }, channels(MPVLib.getPropertyInt("audio-params/channel-count") ?: 0), MPVLib.getPropertyInt("audio-params/samplerate")?.let { r -> "${r / 1000.0} kHz" }).joinToString(" "),
+                audioDecoder = text("current-ao").orEmpty(), firstFrameMs = if (it.firstFrameMs >= 0) it.firstFrameMs else SystemClock.elapsedRealtime() - openedAt,
+            )
+        }
+    }
 
     private inner class Gauge : AnalyticsListener {
         override fun onVideoDecoderInitialized(t: AnalyticsListener.EventTime, name: String, at: Long, took: Long) {

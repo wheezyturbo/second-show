@@ -29,6 +29,7 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         session = MediaSession.Builder(this, app.playback.player).setSessionActivity(open).setBitmapLoader(StillLoader(app)).build()
+        app.playback.onSwitch = { session?.player = it }
     }
 
     override fun onGetSession(info: MediaSession.ControllerInfo): MediaSession? = session
@@ -39,6 +40,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        (application as App).playback.onSwitch = {}
         session?.release()
         session = null
         super.onDestroy()
