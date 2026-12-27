@@ -1,0 +1,25 @@
+mpvEx from https://github.com/marlboro-advance/mpvEx/releases/download/v1.3.1/mpvEx-x86_64-v1.3.1.apk
+Performing Streamed Install
+Success
+second-show apk 20185278
+second-show cold start TotalTime: 1269
+second-show cold start TotalTime: 1222
+second-show cold start TotalTime: 1249
+second-show plays 640x360 H.264 for 20 s: app 634 ticks, whole phone 683 busy of 7578
+second-show HDR10 film, what reaches the screen:
+      1 dataspace=BT2020 SMPTE 2084 Limited range
+      2 dataspace=BT2020_ITU_PQ 
+mpvex apk 29943088
+mpvex cold start TotalTime: 1438
+mpvex cold start TotalTime: 1185
+mpvex cold start TotalTime: 1219
+mpvex plays 640x360 H.264 for 20 s: app 2650 ticks, whole phone 2305 busy of 5120
+mpvex HDR10 film, what reaches the screen:
+videos on the phone: 1525
+io.github.wheezyturbo.secondshow, 1,500 videos: TotalTime: 1329
+  folders seen at look 0
+  memory            TOTAL PSS:    34174            TOTAL RSS:   143044      TOTAL SWAP (KB):        0
+app.marlboroadvance.mpvex, 1,500 videos: TotalTime: 1144
+  folders seen at look 0
+  memory            TOTAL PSS:    51276            TOTAL RSS:   163684      TOTAL SWAP (KB):        0
+12-27 02:55:21.722  6296  6318 I SecondShow: Library: 1525 videos in 49 ms

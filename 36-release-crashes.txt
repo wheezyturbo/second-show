@@ -1,0 +1,23 @@
+12-27 02:52:03.892  3299  3315 I SecondShow: Library: 25 videos in 31 ms
+12-27 02:52:07.173  3364  3381 I SecondShow: Library: 25 videos in 10 ms
+12-27 02:52:10.739  3418  3440 I SecondShow: Library: 25 videos in 129 ms
+12-27 02:52:12.015  3451  3451 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:12.019  3451  3451 I AndroidRuntime: Using default boot image
+12-27 02:52:12.019  3451  3451 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:12.213  3451  3451 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:12.228  3451  3451 D AndroidRuntime: Shutting down VM
+12-27 02:52:19.160  3539  3539 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:19.164  3539  3539 I AndroidRuntime: Using default boot image
+12-27 02:52:19.164  3539  3539 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:19.271  3539  3539 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:19.296  3539  3539 D AndroidRuntime: Shutting down VM
+12-27 02:52:25.729  3594  3594 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:25.733  3594  3594 I AndroidRuntime: Using default boot image
+12-27 02:52:25.737  3594  3594 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:25.828  3594  3594 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:25.854  3594  3594 D AndroidRuntime: Shutting down VM
+12-27 02:52:32.606  3632  3632 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:32.609  3632  3632 I AndroidRuntime: Using default boot image
+12-27 02:52:32.609  3632  3632 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:32.689  3632  3632 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:32.707  3632  3632 D AndroidRuntime: Shutting down VM

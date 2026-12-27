@@ -1,0 +1,24 @@
+12-27 02:51:52.903  3839  3864 I SecondShow: Library: 25 videos in 40 ms
+12-27 02:51:56.284  3900  3924 I SecondShow: Library: 25 videos in 20 ms
+12-27 02:51:59.576  3945  3967 I SecondShow: Library: 25 videos in 44 ms
+12-27 02:52:01.105  3986  3986 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:01.115  3986  3986 I AndroidRuntime: Using default boot image
+12-27 02:52:01.116  3986  3986 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:01.534  3986  3986 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:01.556  3986  3986 D AndroidRuntime: Shutting down VM
+12-27 02:52:09.530  4098  4098 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:09.536  4098  4098 I AndroidRuntime: Using default boot image
+12-27 02:52:09.536  4098  4098 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:09.747  4098  4098 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:09.799  4098  4098 D AndroidRuntime: Shutting down VM
+12-27 02:52:16.881  4161  4161 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:16.888  4161  4161 I AndroidRuntime: Using default boot image
+12-27 02:52:16.888  4161  4161 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:17.037  4161  4161 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:17.050  4161  4161 D AndroidRuntime: Shutting down VM
+12-27 02:52:24.767  4215  4215 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:24.783  4215  4215 I AndroidRuntime: Using default boot image
+12-27 02:52:24.783  4215  4215 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:24.988  4215  4215 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:25.005  4215  4215 D AndroidRuntime: Shutting down VM
+12-27 02:52:25.013  4215  4229 I AndroidRuntime: NOTE: attach of thread 'binder:4215_1' failed

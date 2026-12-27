@@ -1,0 +1,33 @@
+h264-1080p60.mp4                 OwnSoftware    3922 ms  H.264 1920x1080 SDR  ffmpegLavc63.1.101-h264  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 1196 ms, at 9169
+h264-10bit-flac.mkv              OwnSoftware    1390 ms  H.264 1280x720 SDR  ffmpegLavc63.1.101-h264  sound: FLAC mono 48.0 kHz by OMX.google.flac.decoder
+    jump to 9 s took 2902 ms, at 9271
+h264-aac.mp4                     PhoneSoftware  1208 ms  H.264 1280x720 SDR  OMX.google.h264.decoder  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 3930 ms, at 9028
+h264-truehd.mkv                  PhoneSoftware  1148 ms  H.264 640x360 SDR  OMX.google.h264.decoder  sound: TrueHD mono 48.0 kHz by ffmpegLavc63.1.101-truehd
+    jump to 9 s took 838 ms, at 9130
+hevc-10bit-dts.mkv               OwnSoftware    1239 ms  HEVC 1280x720 SDR  ffmpegLavc63.1.101-hevc  sound: DTS mono 48.0 kHz by ffmpegLavc63.1.101-dca
+    jump to 9 s took 2070 ms, at 9127
+hevc-hdr10-eac3.mkv              OwnSoftware     692 ms  HEVC 1280x720 HDR10  ffmpegLavc63.1.101-hevc  sound: Dolby Digital Plus mono 48.0 kHz by ffmpegLavc63.1.101-eac3
+    jump to 9 s took 2022 ms, at 9119
+hevc-hlg.mp4                     OwnSoftware     965 ms  HEVC 1280x720 HLG HDR  ffmpegLavc63.1.101-hevc  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 2782 ms, at 9164
+mpeg2-ac3.ts                     OwnSoftware    1105 ms  MPEG-2 1280x720 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 516 ms, at 9143
+tall.mp4                         PhoneSoftware  1977 ms  H.264 360x640 SDR  OMX.google.h264.decoder  sound: AAC mono 48.0 kHz by OMX.google.aac.decoder
+    jump to 9 s took 2638 ms, at 9137
+two-audio-subs-chapters.mkv      PhoneSoftware  1302 ms  H.264 640x360 SDR  OMX.google.h264.decoder  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 816 ms, at 9024
+vp9-opus.webm                    PhoneSoftware  1397 ms  VP9 1280x720 SDR  OMX.google.vp9.decoder  sound: Opus mono 48.0 kHz by OMX.google.opus.decoder
+    jump to 9 s took 2702 ms, at 9253
+half-a-film.mkv          first picture 2224 ms, at 2507 ms, reader FFmpeg, trouble: null
+no-index.mp4             first picture -1 ms, at 0 ms, reader Android, trouble: This file is damaged, or it isn't a video.
+really-an-mkv.mp4        first picture 226 ms, at 2068 ms, reader Android, trouble: null
+scratched.mkv            first picture 333 ms, at 2098 ms, reader Android, trouble: null
+audio [Track(id=0.0.ml., label=Malayalam, detail=AAC  ·  mono, selected=false), Track(id=1.0.en.Director's commentary, label=English, detail=Director's commentary  ·  Dolby Digital  ·  mono, selected=true)]
+subtitles [Track(id=0.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true), Track(id=1.0.en., label=English, detail=, selected=false)]
+chapters [Chapter(title=Opening, startMs=0), Chapter(title=The letter, startMs=4000), Chapter(title=Home, startMs=9000)]
+beside Some.Show.S01E01.720p.WEB.x264-GRP.mkv in -885207113: []
+hold: true, then 1.0
+no key for Speed
+no key for More

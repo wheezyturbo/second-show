@@ -1,0 +1,43 @@
+av1-10bit-opus.mkv               PhoneSoftware  2811 ms  AV1 1280x720 SDR  c2.android.av1.decoder  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 2708 ms, at 9190
+av1-hdr10.mp4                    OwnSoftware    1047 ms  AV1 1280x720 HDR10  ffmpegLavc63.1.101-libdav1d  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 671 ms, at 9211
+h264-1080p60.mp4                 Chip            831 ms  H.264 1920x1080 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 1000 ms, at 9187
+h264-10bit-flac.mkv              OwnSoftware     338 ms  H.264 1280x720 SDR  ffmpegLavc63.1.101-h264  sound: FLAC mono 48.0 kHz by c2.android.flac.decoder
+    jump to 9 s took 1239 ms, at 9212
+h264-aac.mp4                     Chip           1111 ms  H.264 1280x720 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 2735 ms, at 9165
+h264-truehd.mkv                  Chip           1166 ms  H.264 640x360 SDR  c2.goldfish.h264.decoder  sound: TrueHD mono 48.0 kHz by ffmpegLavc63.1.101-truehd
+    jump to 9 s took 671 ms, at 9164
+hevc-10bit-dts.mkv               OwnSoftware     533 ms  HEVC 1280x720 SDR  ffmpegLavc63.1.101-hevc  sound: DTS mono 48.0 kHz by ffmpegLavc63.1.101-dca
+    jump to 9 s took 1346 ms, at 9149
+hevc-hdr10-eac3.mkv              OwnSoftware     739 ms  HEVC 1280x720 HDR10  ffmpegLavc63.1.101-hevc  sound: Dolby Digital Plus mono 48.0 kHz by ffmpegLavc63.1.101-eac3
+    jump to 9 s took 1439 ms, at 9097
+hevc-hlg.mp4                     OwnSoftware     695 ms  HEVC 1280x720 HLG HDR  ffmpegLavc63.1.101-hevc  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 1617 ms, at 9152
+mpeg2-ac3.mpg                    OwnSoftware     422 ms  MPEG-2 720x576 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3  read by FFmpeg
+    jump to 9 s took 146 ms, at 9068
+mpeg2-ac3.ts                     OwnSoftware     569 ms  MPEG-2 1280x720 SDR  ffmpegLavc63.1.101-mpeg2video  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 242 ms, at 9055
+sorenson.flv                     null             -1 ms   0x0 SDR    sound:  by   TROUBLE It was made with an old kind of video, like WMV, that Second Show can't play. VLC can.
+tall.mp4                         Chip            564 ms  H.264 360x640 SDR  c2.goldfish.h264.decoder  sound: AAC mono 48.0 kHz by c2.android.aac.decoder
+    jump to 9 s took 1859 ms, at 9185
+two-audio-subs-chapters.mkv      Chip           1003 ms  H.264 640x360 SDR  c2.goldfish.h264.decoder  sound: Dolby Digital mono 48.0 kHz by ffmpegLavc63.1.101-ac3
+    jump to 9 s took 734 ms, at 9091
+vp9-opus.webm                    Chip            861 ms  VP9 1280x720 SDR  c2.goldfish.vp9.decoder  sound: Opus mono 48.0 kHz by c2.android.opus.decoder
+    jump to 9 s took 1870 ms, at 9226
+wmv2-wma.wmv                     null             -1 ms   0x0 SDR    sound:  by   TROUBLE It was made with an old kind of video, like WMV, that Second Show can't play. VLC can.
+xvid-mp3.avi                     PhoneSoftware  1047 ms  MPEG-4 640x360 SDR  c2.android.mpeg4.decoder  sound: MP3 mono 48.0 kHz by c2.android.mp3.decoder
+    jump to 9 s took 715 ms, at 9164
+half-a-film.mkv          first picture 2224 ms, at 2218 ms, reader FFmpeg, trouble: null
+no-index.mp4             first picture -1 ms, at 0 ms, reader Android, trouble: This file is damaged, or it isn't a video.
+not-a-film.mkv           first picture -1 ms, at 0 ms, reader Android, trouble: This file is damaged, or it isn't a video.
+really-an-mkv.mp4        first picture 675 ms, at 1830 ms, reader Android, trouble: null
+scratched.mkv            first picture 308 ms, at 2382 ms, reader Android, trouble: null
+audio [Track(id=0.0.ml., label=Malayalam, detail=AAC  ·  mono, selected=false), Track(id=1.0.en.Director's commentary, label=English, detail=Director's commentary  ·  Dolby Digital  ·  mono, selected=true)]
+subtitles [Track(id=0.0.en.Signs, label=English, detail=Signs  ·  styled, selected=true), Track(id=1.0.en., label=English, detail=, selected=false)]
+chapters [Chapter(title=Opening, startMs=0), Chapter(title=The letter, startMs=4000), Chapter(title=Home, startMs=9000)]
+beside Some.Show.S01E01.720p.WEB.x264-GRP.mkv in -885207113: [Sidecar(uri=content://media/external/file/1000000018, name=Some.Show.S01E01.720p.WEB.x264-GRP.en.srt)]
+hold: true, then 1.0
+More key went away

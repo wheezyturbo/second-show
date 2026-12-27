@@ -1,0 +1,3 @@
+TotalTime: 1712
+TotalTime: 1226
+TotalTime: 1600

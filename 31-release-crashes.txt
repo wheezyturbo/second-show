@@ -1,0 +1,24 @@
+12-27 02:52:11.103  3372  3389 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 02:52:12.291  3415  3441 I SecondShow: Library: 25 videos in 35 ms
+12-27 02:52:15.296  3495  3523 I SecondShow: Library: 25 videos in 59 ms
+12-27 02:52:17.565  3550  3572 I SecondShow: Library: 25 videos in 45 ms
+12-27 02:52:19.061  3591  3591 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:19.069  3591  3591 I AndroidRuntime: Using default boot image
+12-27 02:52:19.072  3591  3591 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:19.193  3591  3591 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:19.219  3591  3591 D AndroidRuntime: Shutting down VM
+12-27 02:52:26.039  3679  3679 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:26.042  3679  3679 I AndroidRuntime: Using default boot image
+12-27 02:52:26.042  3679  3679 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:26.160  3679  3679 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:26.184  3679  3679 D AndroidRuntime: Shutting down VM
+12-27 02:52:32.989  3725  3725 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:32.995  3725  3725 I AndroidRuntime: Using default boot image
+12-27 02:52:32.995  3725  3725 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:33.076  3725  3725 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:33.104  3725  3725 D AndroidRuntime: Shutting down VM
+12-27 02:52:39.931  3767  3767 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:52:39.934  3767  3767 I AndroidRuntime: Using default boot image
+12-27 02:52:39.935  3767  3767 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:52:40.060  3767  3767 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:52:40.092  3767  3767 D AndroidRuntime: Shutting down VM

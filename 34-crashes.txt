@@ -1,0 +1,174 @@
+12-27 02:51:01.221  1044  1044 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-27 02:51:18.139  3467  3467 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:51:18.148  3467  3467 I AndroidRuntime: Using default boot image
+12-27 02:51:18.148  3467  3467 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:51:18.719  3467  3467 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-27 02:51:21.719  3467  3467 D AndroidRuntime: Shutting down VM
+12-27 02:51:27.980  3817  3817 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-27 02:51:27.984  3817  3817 I AndroidRuntime: Using default boot image
+12-27 02:51:27.984  3817  3817 I AndroidRuntime: Leaving lock profiling enabled
+12-27 02:51:28.108  3817  3817 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-27 02:51:29.095  3832  3867 I SecondShow: Library: 25 videos in 15 ms
+12-27 02:52:11.034  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED with sorenson.flv|4252995
+12-27 02:52:11.034  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:52:11.034  3832  3832 W SecondShow: Caused by: androidx.media3.extractor.flv.TagPayloadReader$UnsupportedFormatException: Video format not supported: 2 {contentIsMalformed=false, dataType=1}
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.extractor.flv.VideoTagPayloadReader.parseHeader(VideoTagPayloadReader.java:72)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.extractor.flv.TagPayloadReader.consume(TagPayloadReader.java:61)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.extractor.flv.FlvExtractor.readTagData(FlvExtractor.java:274)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.extractor.flv.FlvExtractor.read(FlvExtractor.java:176)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.BundledExtractorsAdapter.read(BundledExtractorsAdapter.java:148)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1337)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:52:11.034  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:52:11.147  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_MALFORMED with sorenson.flv|4252995
+12-27 02:52:11.147  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:52:11.147  3832  3832 W SecondShow: Caused by: androidx.media3.common.ParserException: FFmpeg could not probe media {contentIsMalformed=true, dataType=1}
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:57)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:52:11.147  3832  3832 W SecondShow: Caused by: java.io.IOException: Unsupported FFmpeg extraction codec; use the standard reader: 
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.nativeOpen(Native Method)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:56)
+12-27 02:52:11.147  3832  3832 W SecondShow: 	... 5 more
+12-27 02:52:39.589  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED with wmv2-wma.wmv|4855383
+12-27 02:52:39.589  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:52:39.589  3832  3832 W SecondShow: Caused by: androidx.media3.exoplayer.source.UnrecognizedInputFormatException: None of the available extractors (FlvExtractor, FlacExtractor, WavExtractor, FragmentedMp4Extractor, Mp4Extractor, AmrExtractor, PsExtractor, OggExtractor, TsExtractor, SubtitleMatroskaExtractor, AdtsExtractor, Ac3Extractor, Ac4Extractor, Mp3Extractor, AviExtractor, JpegExtractor, PngExtractor, WebpExtractor, BmpExtractor, HeifExtractor, AvifExtractor) could read the stream. {contentIsMalformed=false, dataType=1}
+12-27 02:52:39.589  3832  3832 W SecondShow: sniff failures: [NoDeclaredBrand, NoDeclaredBrand]
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.BundledExtractorsAdapter.init(BundledExtractorsAdapter.java:110)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:52:39.589  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:52:39.702  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_MALFORMED with wmv2-wma.wmv|4855383
+12-27 02:52:39.702  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:52:39.702  3832  3832 W SecondShow: Caused by: androidx.media3.common.ParserException: FFmpeg could not probe media {contentIsMalformed=true, dataType=1}
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:57)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:52:39.702  3832  3832 W SecondShow: Caused by: java.io.IOException: Unsupported FFmpeg extraction codec; use the standard reader: 
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.nativeOpen(Native Method)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:56)
+12-27 02:52:39.702  3832  3832 W SecondShow: 	... 5 more
+12-27 02:53:01.026  3832  3832 W SecondShow: Trouble ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE with half-a-film.mkv|856599
+12-27 02:53:01.026  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:53:01.026  3832  3832 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:116)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:53:01.026  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:53:04.669  3832  3832 W SecondShow: Trouble ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE with no-index.mp4|856599
+12-27 02:53:04.669  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:993)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:53:04.669  3832  3832 W SecondShow: Caused by: androidx.media3.datasource.ContentDataSource$ContentDataSourceException
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.datasource.ContentDataSource.open(ContentDataSource.java:116)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.datasource.DefaultDataSource.open(DefaultDataSource.java:277)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.datasource.StatsDataSource.open(StatsDataSource.java:89)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1298)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:53:04.669  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:53:04.781  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_MALFORMED with no-index.mp4|856599
+12-27 02:53:04.781  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:53:04.781  3832  3832 W SecondShow: Caused by: androidx.media3.common.ParserException: FFmpeg could not probe media {contentIsMalformed=true, dataType=1}
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:57)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:53:04.781  3832  3832 W SecondShow: Caused by: java.io.IOException: Cannot probe FFmpeg container: Invalid data found when processing input
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.nativeOpen(Native Method)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:56)
+12-27 02:53:04.781  3832  3832 W SecondShow: 	... 5 more
+12-27 02:53:08.181  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED with not-a-film.mkv|300000
+12-27 02:53:08.181  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:53:08.181  3832  3832 W SecondShow: Caused by: androidx.media3.exoplayer.source.UnrecognizedInputFormatException: None of the available extractors (FlvExtractor, FlacExtractor, WavExtractor, FragmentedMp4Extractor, Mp4Extractor, AmrExtractor, PsExtractor, OggExtractor, TsExtractor, SubtitleMatroskaExtractor, AdtsExtractor, Ac3Extractor, Ac4Extractor, Mp3Extractor, AviExtractor, JpegExtractor, PngExtractor, WebpExtractor, BmpExtractor, HeifExtractor, AvifExtractor) could read the stream. {contentIsMalformed=false, dataType=1}
+12-27 02:53:08.181  3832  3832 W SecondShow: sniff failures: [NoDeclaredBrand, NoDeclaredBrand]
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.BundledExtractorsAdapter.init(BundledExtractorsAdapter.java:110)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:53:08.181  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:53:08.408  3832  3832 W SecondShow: Trouble ERROR_CODE_PARSING_CONTAINER_MALFORMED with not-a-film.mkv|300000
+12-27 02:53:08.408  3832  3832 W SecondShow: androidx.media3.exoplayer.ExoPlaybackException: Source error
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleIoException(ExoPlayerImplInternal.java:1021)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.ExoPlayerImplInternal.handleMessage(ExoPlayerImplInternal.java:991)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at android.os.Handler.dispatchMessage(Handler.java:102)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at android.os.Looper.loopOnce(Looper.java:205)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at android.os.Looper.loop(Looper.java:294)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+12-27 02:53:08.408  3832  3832 W SecondShow: Caused by: androidx.media3.common.ParserException: FFmpeg could not probe media {contentIsMalformed=true, dataType=1}
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:57)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.source.ProgressiveMediaPeriod$ExtractingLoadable.load(ProgressiveMediaPeriod.java:1315)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at androidx.media3.exoplayer.upstream.Loader$LoadTask.run(Loader.java:453)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at java.lang.Thread.run(Thread.java:1012)
+12-27 02:53:08.408  3832  3832 W SecondShow: Caused by: java.io.IOException: Cannot probe FFmpeg container: Invalid data found when processing input
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.nativeOpen(Native Method)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	at io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegProgressiveMediaExtractor.init(FfmpegProgressiveMediaExtractor.kt:56)
+12-27 02:53:08.408  3832  3832 W SecondShow: 	... 5 more
+12-27 02:54:38.594  3832  3869 I SecondShow: Library: 25 videos in 9 ms
+12-27 02:55:00.615  3817  3817 I AndroidRuntime: VM exiting with result code 0.
