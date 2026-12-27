@@ -307,6 +307,30 @@ fun Colours(title: String, value: Int, onChange: (Int) -> Unit) {
     }
 }
 
+private val paints = listOf(-1 to "The house's green", 8 to "Red", 32 to "Orange", 48 to "Yellow", 175 to "Teal", 212 to "Blue", 262 to "Violet", 330 to "Pink")
+
+/** The colour the house is painted in: eight to tap, and the whole wheel to slide along. */
+@Composable
+fun PaintChoice(hue: Int, off: Boolean, onChange: (Int) -> Unit) {
+    val house = LocalHouse.current
+    val own = if (house.dark) SecondShowHouse else MatineeHouse
+    Words("Colour", LocalPrint.current.title, Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+        paints.forEach { (h, name) ->
+            val on = !off && h == hue
+            Box(Modifier.weight(1f).height(48.dp).press(role = Role.RadioButton, corner = 24.dp) { onChange(h) }.semantics { stateDescription = if (on) "Chosen" else "Not chosen"; contentDescription = name }, contentAlignment = Alignment.Center) {
+                val paint = if (h < 0) own else painted(own, h)
+                Canvas(Modifier.size(28.dp)) {
+                    drawCircle(paint.lamp)
+                    drawArc(paint.rail, 90f, 180f, true)
+                    if (on) drawCircle(house.ink, size.width / 2 + 3.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                }
+            }
+        }
+    }
+    Slide("Any colour", (if (hue < 0 || off) 150 else hue).toFloat(), 0f..359f, 1f, if (off) "The phone's" else if (hue < 0) "The house's own" else "") { onChange(Math.round(it)) }
+}
+
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier) = Words(text, LocalPrint.current.small, modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = LocalHouse.current.dim)
 

@@ -40,6 +40,13 @@ val MatineeHouse = House(
     dim = Color(0xFF5B6A60), lamp = Color(0xFF1E5C40), onLamp = Color(0xFFF3F8F2), alarm = Color(0xFFA83732), dark = false,
 )
 
+/** The same house painted in another colour, by its place on the colour wheel. Light and dark stay as far apart as they were. */
+fun painted(house: House, hue: Int): House {
+    fun c(s: Float, l: Float) = Color.hsl(((hue % 360) + 360) % 360f, s, l)
+    return if (house.dark) house.copy(hall = c(.18f, .07f), seat = c(.17f, .115f), rail = c(.14f, .19f), ink = c(.18f, .94f), dim = c(.10f, .67f), lamp = c(.48f, .77f), onLamp = c(.45f, .10f))
+    else house.copy(hall = c(.22f, .955f), seat = Color.White, rail = c(.12f, .855f), ink = c(.22f, .11f), dim = c(.10f, .38f), lamp = c(.50f, .26f), onLamp = c(.35f, .96f))
+}
+
 /** What is printed on paper is always black, whatever the theme. */
 val PaperInk = Color(0xFF16201B)
 private val papers = listOf(

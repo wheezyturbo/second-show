@@ -158,6 +158,8 @@ class Prefs(context: Context) {
     val marksNew = bool("marks-new", true)
     val watchedAt = int("watched-at", 96)
     val black = bool("black", false)
+    /** Where on the colour wheel the house is painted. Below nought it keeps its own green. */
+    val paint = int("house-hue", -1)
     val phoneColours = bool("phone-colours", false)
     fun back(folder: String): Setting<Boolean> = backs.getOrPut(folder) { bool("order-back:$folder", false) }
     private val backs = HashMap<String, Setting<Boolean>>()

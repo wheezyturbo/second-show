@@ -13,6 +13,7 @@ import app.secondshow.ui.MatineeHouse
 import app.secondshow.ui.Print
 import app.secondshow.ui.SecondShowHouse
 import app.secondshow.ui.SecondShowTheme
+import app.secondshow.ui.painted
 
 val HousePrint = Print(
     poster = FontFamily(Font(R.font.league_gothic)),
@@ -38,9 +39,11 @@ fun Prefs.dark(): Boolean {
 fun House(dark: Boolean, content: @Composable () -> Unit) {
     val prefs = (androidx.compose.ui.platform.LocalContext.current.applicationContext as App).prefs
     val black by prefs.black.live.collectAsState()
+    val hue by prefs.paint.live.collectAsState()
     val phone by prefs.phoneColours.live.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var house = if (dark) SecondShowHouse else MatineeHouse
+    if (hue >= 0) house = painted(house, hue)
     if (phone && android.os.Build.VERSION.SDK_INT >= 31) {
         fun c(id: Int) = androidx.compose.ui.graphics.Color(context.getColor(id))
         house = if (dark) house.copy(
