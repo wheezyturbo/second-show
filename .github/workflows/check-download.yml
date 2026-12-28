@@ -1,0 +1,44 @@
+# Opens the file from the releases page on virtual phones. Only on this branch.
+name: Check the download
+on:
+  push:
+    branches: [after-release]
+    paths: ['.github/workflows/check-download.yml']
+permissions:
+  contents: read
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { api: [28, 34] } }
+    steps:
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; } > /dev/null 2>&1
+          ffmpeg -loglevel error -f lavfi -i testsrc2=s=1280x720:r=30 -f lavfi -i sine -t 60 -c:v libx264 -pix_fmt yuv420p -c:a aac film.mp4
+          url=https://github.com/wheezyturbo/second-show/releases/download/v0.2.0
+          curl -fsSLO $url/second-show-0.2.0-x86_64.apk; curl -fsSLO $url/SHA256SUMS; sha256sum -c SHA256SUMS --ignore-missing
+          export ANDROID_AVD_HOME=$HOME/.android/avd PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"; mkdir -p "$ANDROID_AVD_HOME" out
+          I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          { yes | sdkmanager --licenses; sdkmanager --install emulator platform-tools "$I"; echo no | avdmanager create avd -n phone -k "$I" -d pixel_6 --force; } > /tmp/setup.txt 2>&1 || true
+          printf 'hw.ramSize=4096\ndisk.dataPartition.size=4G\nhw.gpu.enabled=yes\n' >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 4 > /tmp/emu.txt 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'; sleep 8
+          ID=io.github.wheezyturbo.secondshow
+          adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
+          adb push -q film.mp4 /sdcard/Movies/; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/film.mp4 > /dev/null; sleep 4
+          adb install second-show-0.2.0-x86_64.apk
+          adb shell dumpsys package $ID | grep -m2 -E 'versionName|versionCode'
+          adb logcat -c; adb shell am start -W -n $ID/app.secondshow.MainActivity | grep -E 'Status|TotalTime'; sleep 5; adb exec-out screencap -p > out/first.png
+          adb shell pm list permissions -g -d | grep -oE 'android.permission.READ_(MEDIA_VIDEO|EXTERNAL_STORAGE)' | sort -u | while read -r p; do adb shell pm grant $ID $p < /dev/null 2> /dev/null || true; done
+          adb shell am force-stop $ID; adb shell am start -W -n $ID/app.secondshow.MainActivity > /dev/null; sleep 6; adb exec-out screencap -p > out/library.png
+          n=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep film.mp4 | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
+          adb shell am start -a android.intent.action.VIEW -d content://media/external/video/media/$n -t video/mp4 -n $ID/app.secondshow.play.PlayerActivity > /dev/null; sleep 6
+          adb exec-out screencap -p > out/film1.png; sleep 3; adb exec-out screencap -p > out/film2.png
+          echo "still running as $(adb shell pidof $ID)"; ! adb logcat -d | grep -aE "FATAL EXCEPTION|Fatal signal" -A8
+          for f in first library film1 film2; do ffmpeg -loglevel error -y -i out/$f.png -vf scale=360:-2 out/$f.jpg; done
+          cmp out/film1.png out/film2.png > /dev/null && { echo "the picture didn't move"; exit 1; } || echo "the picture moves"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "opened-${{ matrix.api }}", path: out/*.jpg, retention-days: 3 }
