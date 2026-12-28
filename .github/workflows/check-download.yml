@@ -39,6 +39,5 @@ jobs:
           echo "still running as $(adb shell pidof $ID)"; ! adb logcat -d | grep -aE "FATAL EXCEPTION|Fatal signal" -A8
           for f in first library film1 film2; do ffmpeg -loglevel error -y -i out/$f.png -vf scale=360:-2 out/$f.jpg; done
           cmp out/film1.png out/film2.png > /dev/null && { echo "the picture didn't move"; exit 1; } || echo "the picture moves"
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "opened-${{ matrix.api }}", path: out/*.jpg, retention-days: 3 }
+          ffmpeg -loglevel error -y -i out/first.jpg -i out/library.jpg -i out/film1.jpg -i out/film2.jpg -filter_complex "[0]scale=-2:400[a];[1]scale=-2:400[b];[2]scale=-2:400[c];[3]scale=-2:400[d];[a][b][c][d]hstack=4" -q:v 6 all.jpg
+          echo PICTURE; base64 -w 4000 all.jpg; echo END
