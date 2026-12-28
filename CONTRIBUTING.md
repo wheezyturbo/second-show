@@ -38,7 +38,7 @@ What we look for:
 3. Run **Release** by hand. That's a rehearsal: it builds and signs with a throwaway key, shows the release notes, and publishes nothing.
 4. Push a tag such as `v0.2.0`. [`release.yml`](.github/workflows/release.yml) then signs that commit with the real key and puts it on the releases page.
 
-The key was made once with [`tools/make-key.sh`](tools/make-key.sh) and is kept as two secrets of this repository. If you publish your own version, change `applicationId` and make your own key.
+The key was made once with [`tools/make-key.sh`](tools/make-key.sh) and is kept as two secrets of this repository. Its certificate is in [`.github/certificate.sha256`](.github/certificate.sha256), and a release signed with any other key stops. If you publish your own version, change `applicationId`, make your own key with `REPO=you/your-repository RELEASED= bash tools/make-key.sh`, and put its certificate in that file.
 
 ## The website
 

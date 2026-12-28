@@ -1,9 +1,9 @@
-# Makes a throwaway key on a bare Arch Linux, the way the instructions run the script.
+# Tries tools/make-key.sh on a bare Arch Linux, with throwaway keys and a stand-in for GitHub's gh.
 name: Key script
 
 on:
   push:
-    paths: ['tools/make-key.sh', '.github/workflows/keys.yml']
+    paths: ['tools/make-key.sh', '.github/certificate.sha256', '.github/workflows/keys.yml']
 
 permissions:
   contents: read
@@ -13,12 +13,37 @@ jobs:
     runs-on: ubuntu-latest
     container: archlinux:latest
     timeout-minutes: 10
-    env: { NO_UPLOAD: '1' }
     steps:
       - run: |
-          curl -fsSLo /tmp/make-key.sh "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/tools/make-key.sh"
+          raw=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA
+          curl -fsSLo /tmp/make-key.sh "$raw/tools/make-key.sh"
+          grep -F "RELEASED-$(curl -fsSL "$raw/.github/certificate.sha256")}" /tmp/make-key.sh
+      - name: Make a key, and find it again
+        env: { NO_UPLOAD: '1', RELEASED: '' }
+        run: |
           bash /tmp/make-key.sh /tmp/key
           bash /tmp/make-key.sh /tmp/key | grep "already"
           tar -tf /tmp/key-backup.tar | grep second-show.p12
           [ "$(stat -c %a /tmp/key /tmp/key/second-show.p12 /tmp/key-backup.tar | xargs)" = "700 600 600" ]
           openssl pkcs12 -in /tmp/key/second-show.p12 -passin file:/tmp/key/password.txt -nodes | grep -c 'PRIVATE KEY'
+      - name: Send only the right key
+        run: |
+          mkdir /tmp/bin
+          cat > /tmp/bin/gh <<'END'
+          #!/bin/bash
+          case "$1 $2" in
+            "auth status") exit 1 ;; # what it says when another saved login is out of date
+            "api repos/me/test/actions/secrets/public-key") exit 0 ;;
+            "secret set") cat > "/tmp/sent-$3" ;;
+            *) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
+          esac
+          END
+          chmod +x /tmp/bin/gh; export PATH=/tmp/bin:$PATH REPO=me/test
+          must_stop() { if said=$("$@" 2>&1); then echo "This should have stopped: $*"; exit 1; fi; echo "$said"; [ -z "$(ls /tmp/sent-* 2> /dev/null)" ]; }
+          must_stop bash /tmp/make-key.sh /tmp/key                          # another key than the releases'
+          must_stop bash /tmp/make-key.sh /tmp/none; [ ! -e /tmp/none ]     # no key here, and none is made
+          must_stop env REPO=not/mine RELEASED= bash /tmp/make-key.sh /tmp/key
+          grep "HTTP 404" <<< "$said"
+          RELEASED= bash /tmp/make-key.sh /tmp/key
+          base64 -d /tmp/sent-SECOND_SHOW_KEY | cmp - /tmp/key/second-show.p12
+          [ "$(cat /tmp/sent-SECOND_SHOW_KEY_PASS)" = "$(cat /tmp/key/password.txt)" ]

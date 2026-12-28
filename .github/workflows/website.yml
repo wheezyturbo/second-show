@@ -50,7 +50,10 @@ jobs:
       - name: Point the download button at the newest release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > /tmp/release.json 2> /dev/null || echo '{}' > /tmp/release.json
+          if ! gh api "repos/$GITHUB_REPOSITORY/releases/latest" > /tmp/release.json 2> /tmp/why; then
+            grep -q 'HTTP 404' /tmp/why || { cat /tmp/why; exit 1; }  # no answer isn't the same as no release
+            echo '{}' > /tmp/release.json
+          fi
           node .github/site/release.mjs site/index.html /tmp/release.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

@@ -99,7 +99,7 @@ jobs:
           umask 077
           key=$RUNNER_TEMP/key.p12; trap 'rm -rf "$key" "$RUNNER_TEMP"/throwaway*' EXIT
           if [ "$REHEARSAL" = true ]; then
-            NO_UPLOAD=1 bash tools/make-key.sh "$RUNNER_TEMP/throwaway"
+            RELEASED= NO_UPLOAD=1 bash tools/make-key.sh "$RUNNER_TEMP/throwaway"
             base64 < "$RUNNER_TEMP/throwaway/second-show.p12" | tr -d '\r\n' | base64 -d > "$key"
             export SECOND_SHOW_KEY_PASS=$(cat "$RUNNER_TEMP/throwaway/password.txt")
           else
