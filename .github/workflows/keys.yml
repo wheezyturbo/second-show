@@ -45,5 +45,5 @@ jobs:
           must_stop env REPO=not/mine RELEASED= bash /tmp/make-key.sh /tmp/key
           grep "HTTP 404" <<< "$said"
           RELEASED= bash /tmp/make-key.sh /tmp/key
-          base64 -d /tmp/sent-SECOND_SHOW_KEY | cmp - /tmp/key/second-show.p12
+          [ "$(cat /tmp/sent-SECOND_SHOW_KEY)" = "$(base64 -w0 /tmp/key/second-show.p12)" ]
           [ "$(cat /tmp/sent-SECOND_SHOW_KEY_PASS)" = "$(cat /tmp/key/password.txt)" ]
